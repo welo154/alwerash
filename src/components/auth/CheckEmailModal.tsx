@@ -5,6 +5,7 @@ import Link from "next/link";
 import { useEffect, useId, useState } from "react";
 import { X } from "lucide-react";
 import { AUTH_PANEL_GREEN, pangeaFont } from "./auth-theme";
+import { usePresence } from "@/components/motion/usePresence";
 
 const EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 const AUTH_LOGO_IMAGE = "/auth/alwerash-logo.png";
@@ -87,26 +88,30 @@ export function CheckEmailModal({
     }
   }
 
-  if (!open) return null;
+  const presence = usePresence(open);
+  if (!presence.present) return null;
 
   const hasEmail = Boolean(email.trim());
 
   return (
     <div
       className="fixed inset-0 z-[80] flex items-center justify-center p-4 sm:p-6"
+      data-state={presence.state}
       role="dialog"
       aria-modal="true"
       aria-labelledby={titleId}
     >
       <button
         type="button"
-        className="absolute inset-0 bg-black/45 backdrop-blur-[2px] transition-opacity"
+        data-state={presence.state}
+        className="motion-overlay absolute inset-0 bg-black/45 backdrop-blur-[2px]"
         aria-label="Close"
         onClick={onClose}
       />
 
       <div
-        className="relative z-10 w-full max-w-[520px] animate-scale-in overflow-hidden rounded-[28px] border border-black bg-white"
+        data-state={presence.state}
+        className="motion-dialog relative z-10 w-full max-w-[520px] overflow-hidden rounded-[28px] border border-black bg-white"
         style={{ fontFamily: pangeaFont }}
       >
         <div

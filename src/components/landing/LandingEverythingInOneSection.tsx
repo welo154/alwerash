@@ -475,7 +475,7 @@ export function LandingEverythingInOneSection({
   return (
     <section
       className={`w-full overflow-x-hidden px-4 sm:px-6 lg:px-8 ${className ?? "mt-[125px]"}`}
-      data-gsap-reveal
+      data-reveal=""
       aria-labelledby="everything-in-one-place-heading"
     >
       <div className="mx-auto flex max-w-[1600px] items-start justify-center gap-6 lg:gap-10 xl:justify-between">

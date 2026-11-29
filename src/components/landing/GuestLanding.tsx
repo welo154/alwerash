@@ -10,7 +10,6 @@ import { LandingEverythingInOneSection } from "./LandingEverythingInOneSection";
 import { StudentsRatingWorkSection } from "@/components/students/StudentsRatingWorkSection";
 import { LandingFaqSection } from "./LandingFaqSection";
 import { LandingGetStartedCtaSection } from "./LandingGetStartedCtaSection";
-import { GsapAnimationLayer } from "@/components/gsap/GsapAnimationLayer";
 import { pangeaVar } from "@/lib/fonts/pangea";
 
 /** Public marketing landing — used only on `/` for signed-out visitors. */
@@ -51,7 +50,6 @@ export async function GuestLanding() {
         </div>
         <LandingFaqSection />
         <LandingGetStartedCtaSection />
-        <GsapAnimationLayer />
       </div>
     </div>
   );

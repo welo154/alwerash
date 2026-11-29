@@ -156,19 +156,19 @@ export function AuthLoginPanel() {
 
       <form onSubmit={handleSubmit} className="flex flex-col">
         {verified && (
-          <p className="mb-[18px] text-center" style={authText24}>
+          <p className="motion-enter mb-[18px] text-center" style={authText24}>
             {arabic
               ? "تم التحقق من البريد الإلكتروني. يمكنك تسجيل الدخول الآن."
               : "Email verified. You can sign in now."}
           </p>
         )}
         {registered && !verified && (
-          <p className="mb-[18px] text-center" style={authText24}>
+          <p className="motion-enter mb-[18px] text-center" style={authText24}>
             {arabic ? "تم التسجيل بنجاح. يرجى تسجيل الدخول." : "Registration successful. Please sign in."}
           </p>
         )}
         {oauthErrorMessage && (
-          <p className="mb-[18px] text-center text-red-700" style={authText24}>
+          <p className="motion-enter mb-[18px] text-center text-red-700" style={authText24}>
             {oauthErrorMessage}
           </p>
         )}
@@ -239,10 +239,13 @@ export function AuthLoginPanel() {
         <button
           type="submit"
           disabled={loading}
-          className="auth-login-submit mx-auto flex items-center justify-center border border-black bg-white transition-colors duration-200 hover:!bg-[#64E1FF] disabled:cursor-not-allowed disabled:opacity-50"
+          aria-busy={loading || undefined}
+          className="motion-press auth-login-submit mx-auto flex items-center justify-center border border-black bg-white transition-colors duration-200 hover:!bg-[#64E1FF] disabled:cursor-not-allowed disabled:opacity-50"
           style={authSubmitButtonStyle}
         >
-          {loading ? t("Signing in...") : t("GET STARTED")}
+          <span key={loading ? "busy" : "idle"} className="motion-enter">
+            {loading ? t("Signing in...") : t("GET STARTED")}
+          </span>
         </button>
 
       <AuthOAuthSection

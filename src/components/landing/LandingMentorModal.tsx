@@ -1,8 +1,9 @@
 "use client";
 
-import { useEffect, useId, type ReactNode } from "react";
+import { useEffect, useId, useState, type ReactNode } from "react";
 import { useArabicLayout } from "@/components/providers/LocaleProvider";
 import { pangeaFontFamily } from "@/lib/fonts/pangea";
+import { usePresence } from "@/components/motion/usePresence";
 
 const pangeaFont = pangeaFontFamily;
 const MENTOR_PHOTO = "/landing/mentor-modal-photo.png";
@@ -100,11 +101,35 @@ export function LandingMentorModal({ mentor, open, onClose }: Props) {
     };
   }, [open, onClose]);
 
-  if (!open || !mentor) return null;
+  const presence = usePresence(open);
+  // The parent clears `mentor` as it closes; keep showing the last one while
+  // the exit animation plays.
+  const [lastMentor, setLastMentor] = useState(mentor);
+  if (mentor && mentor !== lastMentor) setLastMentor(mentor);
+  const shownMentor = mentor ?? lastMentor;
+  if (!presence.present || !shownMentor) return null;
+  return <LandingMentorModalBody mentor={shownMentor} state={presence.state} onClose={onClose} arabic={arabic} ids={{ shellMaskId, photoMaskId, photoClipId }} />;
+}
+
+function LandingMentorModalBody({
+  mentor,
+  state,
+  onClose,
+  arabic,
+  ids: { shellMaskId, photoMaskId, photoClipId },
+}: {
+  mentor: NonNullable<Props["mentor"]>;
+  state: "open" | "closed";
+  onClose: () => void;
+  arabic: boolean;
+  ids: { shellMaskId: string; photoMaskId: string; photoClipId: string };
+}) {
+  const presence = { state };
 
   return (
     <div
-      className="fixed inset-0 z-50 flex h-full items-center justify-center bg-black/60 p-4 backdrop-blur-sm"
+      data-state={presence.state}
+      className="motion-overlay fixed inset-0 z-50 flex h-full items-center justify-center bg-black/60 p-4 backdrop-blur-sm"
       aria-modal
       role="dialog"
       aria-label={`${mentor.name}, ${mentor.profession}`}
@@ -117,7 +142,8 @@ export function LandingMentorModal({ mentor, open, onClose }: Props) {
       />
 
       <div
-        className="relative z-10 max-h-[90vh] w-full max-w-[914px] shrink-0"
+        data-state={presence.state}
+        className="motion-dialog relative z-10 max-h-[90vh] w-full max-w-[914px] shrink-0"
         style={{ aspectRatio: "914 / 653" }}
       >
         {/* Exit — true top-left (outside overflow clip) */}

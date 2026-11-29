@@ -6,6 +6,7 @@ import { useSession } from "next-auth/react";
 import { useT } from "@/components/i18n/Tr";
 import { useArabicLayout } from "@/components/providers/LocaleProvider";
 import { pangeaFontFamily } from "@/lib/fonts/pangea";
+import { usePresence } from "@/components/motion/usePresence";
 
 const pangeaFont = pangeaFontFamily;
 
@@ -83,6 +84,7 @@ export function ProfileEditModal({
   const [saving, setSaving] = useState(false);
   const { update: updateSession } = useSession();
   const [error, setError] = useState<string | null>(null);
+  const presence = usePresence(open);
 
   const initialsRef = useRef({
     initialName,
@@ -173,11 +175,12 @@ export function ProfileEditModal({
     }
   }
 
-  if (!open) return null;
+  if (!presence.present) return null;
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-4 backdrop-blur-sm"
+      data-state={presence.state}
+      className="motion-overlay fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-4 backdrop-blur-sm"
       aria-modal
       role="dialog"
       aria-label="Edit profile"
@@ -190,7 +193,8 @@ export function ProfileEditModal({
       />
 
       <div
-        className="relative z-10 box-border flex flex-col justify-center"
+        data-state={presence.state}
+        className="motion-dialog relative z-10 box-border flex flex-col justify-center"
         style={{
           width: 727,
           height: 678,

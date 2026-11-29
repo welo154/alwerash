@@ -150,7 +150,7 @@ export function HeroSection({ tracks: _tracks }: { tracks: HeroTrack[] }) {
                       xmlns="http://www.w3.org/2000/svg"
                       viewBox="0 0 20 20"
                       fill="none"
-                      className="h-4 w-4 transition-transform duration-150 group-hover:rotate-180"
+                      className="h-4 w-4 transition-transform duration-(--duration-base) ease-(--ease-out) group-hover:rotate-180 group-has-focus-visible:rotate-180"
                       aria-hidden
                     >
                       <path
@@ -168,7 +168,7 @@ export function HeroSection({ tracks: _tracks }: { tracks: HeroTrack[] }) {
                     aria-hidden
                   />
 
-                  <div className="absolute top-full left-0 z-2000 mt-1 opacity-0 pointer-events-none group-hover:pointer-events-auto group-hover:opacity-100">
+                  <div className="motion-dropdown absolute top-full left-0 z-2000 mt-1 opacity-0 pointer-events-none group-hover:pointer-events-auto group-hover:opacity-100 group-has-focus-visible:pointer-events-auto group-has-focus-visible:opacity-100">
                     <CoursesMegaMenuPanel />
                   </div>
                 </div>
@@ -330,7 +330,7 @@ export function HeroSection({ tracks: _tracks }: { tracks: HeroTrack[] }) {
             </p>
             <Link
               href={SUBSCRIPTION_PRICING_PATH}
-              className={`${arabic ? "mt-[50px]" : "mt-[30px]"} transition-colors duration-200 hover:!bg-[#64E1FF]`}
+              className={`${arabic ? "mt-[50px]" : "mt-[30px]"} motion-press transition-colors duration-200 hover:!bg-[#64E1FF]`}
               style={{
                 display: "flex",
                 width: 270,
@@ -629,8 +629,8 @@ function GuestHeroMobileCopy({ variant = "mobile" }: { variant?: "mobile" | "tab
         href={SUBSCRIPTION_PRICING_PATH}
         className={
           isTablet
-            ? `${arabic ? "mt-[50px]" : "mt-[61px]"} flex h-[91px] w-[300px] items-center justify-center rounded-[30px] bg-white px-4 text-center text-[36px] font-normal text-[#141413] transition-colors duration-200 hover:!bg-[#64E1FF]`
-            : "mt-[50px] inline-flex h-[44px] items-center rounded-[30px] border-[0.2px] bg-white px-4 text-[24px] font-normal leading-[19.6px] text-[#141413] transition-colors duration-200 hover:!bg-[#64E1FF]"
+            ? `${arabic ? "mt-[50px]" : "mt-[61px]"} motion-press flex h-[91px] w-[300px] items-center justify-center rounded-[30px] bg-white px-4 text-center text-[36px] font-normal text-[#141413] transition-colors duration-200 hover:!bg-[#64E1FF]`
+            : "motion-press mt-[50px] inline-flex h-[44px] items-center rounded-[30px] border-[0.2px] bg-white px-4 text-[24px] font-normal leading-[19.6px] text-[#141413] transition-colors duration-200 hover:!bg-[#64E1FF]"
         }
         style={{
           fontFamily: pangeaFont,

@@ -30,10 +30,13 @@ function SubmitButton({ loading, idle, busy }: { loading: boolean; idle: string;
     <button
       type="submit"
       disabled={loading}
-      className="auth-login-submit mx-auto flex items-center justify-center border border-black bg-white disabled:cursor-not-allowed disabled:opacity-50"
+      aria-busy={loading || undefined}
+      className="motion-press auth-login-submit mx-auto flex items-center justify-center border border-black bg-white disabled:cursor-not-allowed disabled:opacity-50"
       style={authSubmitButtonStyle}
     >
-      {loading ? busy : idle}
+      <span key={loading ? "busy" : "idle"} className="motion-enter">
+        {loading ? busy : idle}
+      </span>
     </button>
   );
 }
@@ -78,7 +81,7 @@ export function ForgotPasswordPanel({
       <PanelHeading>RESET PASSWORD</PanelHeading>
       {sent ? (
         <>
-          <p className="m-0 text-center" style={authText24} role="status">
+          <p className="motion-enter m-0 text-center" style={authText24} role="status">
             If an account exists for that email, we&apos;ve sent a link to choose a new password. It
             expires in 1 hour.
           </p>
@@ -144,7 +147,7 @@ export function ResetPasswordPanel({
       <PanelHeading>NEW PASSWORD</PanelHeading>
       {done ? (
         <>
-          <p className="m-0 text-center" style={authText24} role="status">
+          <p className="motion-enter m-0 text-center" style={authText24} role="status">
             Your password has been changed and every device has been signed out. Sign in with your
             new password.
           </p>

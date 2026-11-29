@@ -168,7 +168,7 @@ export function LandingGetStartedCtaSection({
 
           <Link
             href={SUBSCRIPTION_PRICING_PATH}
-            className={`mt-[53px] inline-flex h-[44px] items-center justify-center rounded-[30px] border-[0.2px] border-black px-4 text-center text-[24px] font-normal no-underline transition-colors duration-200 hover:!bg-[#64E1FF] min-[744px]:mt-[58px] min-[744px]:h-[91px] min-[744px]:w-[300px] min-[744px]:border-[0.3px] min-[744px]:px-4 min-[744px]:text-[36px] ${
+            className={`motion-press mt-[53px] inline-flex h-[44px] items-center justify-center rounded-[30px] border-[0.2px] border-black px-4 text-center text-[24px] font-normal no-underline transition-colors duration-200 hover:!bg-[#64E1FF] min-[744px]:mt-[58px] min-[744px]:h-[91px] min-[744px]:w-[300px] min-[744px]:border-[0.3px] min-[744px]:px-4 min-[744px]:text-[36px] ${
               arabic ? "min-[744px]:!font-normal" : "min-[744px]:font-bold"
             }`}
             style={{
@@ -298,7 +298,7 @@ export function LandingGetStartedCtaSection({
         <Link
           href={SUBSCRIPTION_PRICING_PATH}
           dir={arabic ? "rtl" : undefined}
-          className={`mt-[50px] flex h-[123px] w-[390px] max-w-full shrink-0 items-center justify-center rounded-[30px] border-[0.3px] border-black bg-[#8AF396] px-4 py-0 text-center font-bold tracking-[0] transition-colors hover:bg-[#64E1FF] ${arabic ? "" : "uppercase"}`}
+          className={`motion-press mt-[50px] flex h-[123px] w-[390px] max-w-full shrink-0 items-center justify-center rounded-[30px] border-[0.3px] border-black bg-[#8AF396] px-4 py-0 text-center font-bold tracking-[0] transition-colors hover:bg-[#64E1FF] ${arabic ? "" : "uppercase"}`}
           style={{
             width: 390,
             height: 123,

@@ -349,10 +349,13 @@ export function AuthRegisterPanel({
         <button
           type="submit"
           disabled={loading}
-          className="auth-login-submit mx-auto flex items-center justify-center border border-black bg-white transition-colors duration-200 hover:!bg-[#64E1FF] disabled:cursor-not-allowed disabled:opacity-50"
+          aria-busy={loading || undefined}
+          className="motion-press auth-login-submit mx-auto flex items-center justify-center border border-black bg-white transition-colors duration-200 hover:!bg-[#64E1FF] disabled:cursor-not-allowed disabled:opacity-50"
           style={authSubmitButtonStyle}
         >
-          {loading ? t("Creating account...") : t("GET STARTED")}
+          <span key={loading ? "busy" : "idle"} className="motion-enter">
+            {loading ? t("Creating account...") : t("GET STARTED")}
+          </span>
         </button>
 
       <AuthOAuthSection

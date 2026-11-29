@@ -446,7 +446,7 @@ export function LandingCurrentMostsSection({
       <section
         className={`relative mb-[90px] w-full max-lg:hidden ${className ?? ""}`}
         style={{ marginTop: 123 }}
-        data-gsap-reveal
+        data-reveal=""
         aria-labelledby="landing-current-mosts-heading"
       >
         <div
@@ -618,7 +618,7 @@ export function LandingCurrentMostsSection({
       <section
         className={`max-lg:hidden ${sectionSpacingClass} ${className ?? ""}`}
         style={sectionInlineStyle}
-        data-gsap-reveal
+        data-reveal=""
         aria-labelledby="landing-current-mosts-heading"
       >
         <div
