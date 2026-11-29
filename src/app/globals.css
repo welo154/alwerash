@@ -1595,6 +1595,43 @@ label:has(input[type="radio"]) {
   color: rgb(255 255 255);
 }
 
+/*
+ * ── Site motion (src/components/motion/MotionProvider.tsx) ──────────────────
+ * [data-reveal]          fades and rises into view once
+ * [data-reveal-stagger]  its children reveal one after another
+ * .motion-lift           card lifts on hover
+ * Hidden states apply only while <html data-motion="on"> (set before paint,
+ * never set for reduced motion), so content is visible without JavaScript.
+ */
+@media (prefers-reduced-motion: no-preference) {
+  html[data-motion="on"] [data-reveal]:not([data-revealed]),
+  html[data-motion="on"] [data-reveal-stagger]:not([data-revealed]) > * {
+    opacity: 0;
+    transform: translate3d(0, 28px, 0);
+  }
+  html[data-motion="on"] [data-reveal][data-revealed]:not([data-reveal-done]),
+  html[data-motion="on"] [data-reveal-stagger][data-revealed]:not([data-reveal-done]) > * {
+    transition:
+      opacity 0.7s var(--ease-out-smooth),
+      transform 0.7s var(--ease-out-smooth);
+  }
+  html[data-motion="on"] [data-reveal-stagger][data-revealed]:not([data-reveal-done]) > * {
+    transition-delay: calc(var(--reveal-i, 0) * 70ms);
+  }
+}
+
+@media (hover: hover) and (prefers-reduced-motion: no-preference) {
+  .motion-lift {
+    transition:
+      transform 0.35s var(--ease-out-smooth),
+      box-shadow 0.35s var(--ease-out-smooth);
+  }
+  .motion-lift:hover {
+    transform: translate3d(0, -6px, 0);
+    box-shadow: 0 18px 40px -20px rgb(0 0 0 / 0.35);
+  }
+}
+
 /* Fade-in animation for sections */
 @keyframes fade-in-up {
   from {
@@ -2015,8 +2052,10 @@ label:has(input[type="radio"]) {
 
   .fcl-unit-complete-row {
     padding-top: 35px;
-    padding-bottom: 46px;
-    padding-left: 30px;
+    /* 32px gap to the mobile footer inside the 393px frame */
+    padding-bottom: 32px;
+    /* 30px from left (icon) and right (label) inside the 393px frame */
+    padding-inline: 30px;
   }
 
   @media (min-width: 744px) {
@@ -2053,7 +2092,9 @@ label:has(input[type="radio"]) {
 
     .fcl-unit-complete-row {
       padding-top: 48px;
-      padding-left: 61px;
+      padding-bottom: 46px;
+      /* Match mobile: equal insets inside the 744px tablet frame */
+      padding-inline: 61px;
     }
   }
 
@@ -2061,6 +2102,7 @@ label:has(input[type="radio"]) {
   body:has(.fcl-page) .site-mobile-footer {
     margin-top: 0 !important;
     transform: none !important;
+    translate: 0 !important;
   }
 
   body:has(.profile-page) main {
@@ -2071,6 +2113,7 @@ label:has(input[type="radio"]) {
   body:has(.profile-page) .site-mobile-footer {
     margin-top: 0 !important;
     transform: none !important;
+    translate: 0 !important;
   }
 
   .fcl-unit-check {
@@ -2079,7 +2122,7 @@ label:has(input[type="radio"]) {
   }
 
   .fcl-unit-check-gap {
-    margin-left: 12px;
+    margin-inline-start: 12px;
   }
 
   .fcl-unit-label {
@@ -2097,7 +2140,7 @@ label:has(input[type="radio"]) {
     }
 
     .fcl-unit-check-gap {
-      margin-left: 17px;
+      margin-inline-start: 17px;
     }
 
     .fcl-unit-label {
@@ -2117,7 +2160,7 @@ label:has(input[type="radio"]) {
   }
 
   .fcl-unit-check-gap {
-    margin-left: 17px;
+    margin-inline-start: 17px;
   }
 
   .fcl-unit-label {

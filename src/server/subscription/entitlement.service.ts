@@ -76,43 +76,34 @@ async function upsertActiveEntitlement(
 }
 
 /**
- * Claim a provider event inside the caller's transaction. Returns false when
- * another delivery of the same event already holds or has finished the claim.
+ * Claim a provider event inside `tx`. Returns false when another delivery of
+ * the same event already claimed it.
  *
- * The up-front "already processed?" read is not enough by itself: two copies of
- * one webhook arriving together both pass it. The conditional update below takes
- * the row lock, so the second transaction waits for the first to commit, then
- * matches zero rows and backs out. Because the claim and the entitlement write
- * share a transaction, a failure after the claim rolls the claim back too, and
- * the provider's retry starts clean.
+ * The insert is ON CONFLICT DO NOTHING, and the conditional UPDATE row-locks the
+ * event: a concurrent delivery blocks on that lock, then re-checks the WHERE
+ * after the first transaction commits and matches nothing. If the first
+ * transaction rolls back, the event stays unclaimed and a retry can apply it.
  */
 async function claimPaymentEvent(
   tx: Prisma.TransactionClient,
   event: { provider: SubscriptionProvider; providerEventId: string; eventType: string },
   now: Date
 ): Promise<boolean> {
-  const where = {
-    provider_providerEventId: { provider: event.provider, providerEventId: event.providerEventId },
-  };
-  await tx.paymentEvent.upsert({
-    where,
-    create: {
-      provider: event.provider,
-      providerEventId: event.providerEventId,
-      type: event.eventType,
-      status: "RECEIVED",
-    },
-    update: {},
+  const { provider, providerEventId, eventType } = event;
+  await tx.paymentEvent.createMany({
+    data: [{ provider, providerEventId, type: eventType, status: "RECEIVED" }],
+    skipDuplicates: true,
   });
   const claimed = await tx.paymentEvent.updateMany({
-    where: {
-      provider: event.provider,
-      providerEventId: event.providerEventId,
-      status: { not: "PROCESSED" },
-    },
+    where: { provider, providerEventId, status: { not: "PROCESSED" } },
     data: { status: "PROCESSED", processedAt: now },
   });
   return claimed.count === 1;
+}
+
+/** Row-lock the learner's entitlement so two different payments cannot interleave. */
+async function lockEntitlement(tx: Prisma.TransactionClient, userId: string): Promise<void> {
+  await tx.$queryRaw`SELECT id FROM entitlements WHERE user_id = ${userId} AND product::text = ${ENTITLEMENT_PRODUCT} FOR UPDATE`;
 }
 
 /**
@@ -160,15 +151,14 @@ export async function grantEntitlementForVerifiedPayment(params: {
   const now = new Date();
 
   return prisma.$transaction(async (tx) => {
-    const claimed = await claimPaymentEvent(tx, { provider, providerEventId, eventType }, now);
-    if (!claimed) {
+    if (!(await claimPaymentEvent(tx, { provider, providerEventId, eventType }, now))) {
       const current = await tx.entitlement.findUnique({
         where: { userId_product: { userId, product: ENTITLEMENT_PRODUCT } },
         select: { expiresAt: true },
       });
       return { applied: false, expiresAt: current?.expiresAt ?? null };
     }
-
+    await lockEntitlement(tx, userId);
     const expiresAt = await upsertActiveEntitlement(tx, userId, durationMonths, now);
     return { applied: true, expiresAt };
   });
@@ -196,9 +186,10 @@ export async function reverseEntitlementForRefund(params: {
 
   const now = new Date();
   return prisma.$transaction(async (tx) => {
-    const claimed = await claimPaymentEvent(tx, { provider, providerEventId, eventType }, now);
-    if (!claimed) return { applied: false };
-
+    if (!(await claimPaymentEvent(tx, { provider, providerEventId, eventType }, now))) {
+      return { applied: false };
+    }
+    await lockEntitlement(tx, userId);
     const existing = await tx.entitlement.findUnique({
       where: { userId_product: { userId, product: ENTITLEMENT_PRODUCT } },
     });
@@ -212,7 +203,6 @@ export async function reverseEntitlementForRefund(params: {
             : { status: "REVOKED", expiresAt: now, updatedAt: now },
       });
     }
-
     return { applied: true };
   });
 }

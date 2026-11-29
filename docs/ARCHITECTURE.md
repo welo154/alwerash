@@ -19,10 +19,10 @@ resource, or an intro.
 
 | Concern | Technology | Where |
 | --- | --- | --- |
-| Web framework | Next.js 15 (App Router), React 19, TypeScript | `src/app`, `src/components` |
+| Web framework | Next.js 16 (App Router), React 19, TypeScript | `src/app`, `src/components` |
 | Styling | Tailwind CSS 4, a global stylesheet, CSS modules for the certificate | `src/app/globals.css` |
 | Animation and carousels | GSAP, Lenis (smooth scroll), Swiper | `src/components/gsap`, `providers`, `learn` |
-| Database | PostgreSQL on Supabase, accessed only through Prisma 6 | `prisma/schema.prisma`, `src/server/db/prisma.ts` |
+| Database | PostgreSQL on Supabase, accessed only through Prisma 7 (node-postgres driver adapter) | `prisma/schema.prisma`, `src/server/db/prisma.ts` |
 | Sign-in | NextAuth v4 with JWT session cookies; Google OAuth and email + password (Argon2id) | `src/auth.ts`, `src/server/auth` |
 | Video | Mux: direct browser upload, HLS streaming with signed URLs, webhooks; hls.js player | `src/server/mux`, `src/server/video`, `src/components/video` |
 | Payments | Polar hosted checkout (USD) with a signed webhook. Paymob and Stripe exist only as enum values | `src/server/payments`, `src/app/api/webhooks/polar` |
@@ -34,8 +34,7 @@ resource, or an intro.
 | Hosting | Vercel, functions in Dublin (`dub1`) | `vercel.json` |
 | CI | GitHub Actions: lint, typecheck, build | `.github/workflows/ci.yml` |
 
-There is one deployable application. The top-level `backend/` and `frontend/` folders are an
-earlier split version of the project and are not built or imported by anything.
+There is one deployable application.
 
 ## Layers
 

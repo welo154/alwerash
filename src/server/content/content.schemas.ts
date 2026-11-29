@@ -80,7 +80,11 @@ export const TrackUpdateSchema = TrackCreateSchema.partial();
 
 // --- Course ---
 
-export const OptionalCuid = z.union([Cuid, z.literal(""), z.undefined()]).transform((v) => (v === "" || v === undefined ? undefined : v));
+/** A cuid, "" (form "none") or absent. `.optional()` is required in Zod 4 for the key to be omittable. */
+export const OptionalCuid = z
+  .union([Cuid, z.literal("")])
+  .optional()
+  .transform((v) => (v === "" ? undefined : v));
 
 export const CourseCreateSchema = z.object({
   trackId: OptionalCuid,
@@ -151,7 +155,7 @@ export const AssignmentCreateSchema = z.object({
   title: z.string().min(2, "Title too short").max(200),
   titleAr: OptionalArabicName,
   instructions: z.string().max(10_000).optional(),
-  rubricJson: z.record(z.unknown()).optional(),
+  rubricJson: z.record(z.string(), z.unknown()).optional(),
   published: z.boolean().optional(),
 });
 

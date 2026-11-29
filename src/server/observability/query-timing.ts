@@ -35,7 +35,7 @@ export type QuerySample = {
   durationMs: number;
   rows?: number;
   failed?: boolean;
-  /** Rejected with 503 without reaching the database because the pool circuit was open. */
+  /** Returned fake-empty data because the pool latch was already tripped. */
   shortCircuited?: boolean;
 };
 
@@ -182,7 +182,7 @@ export function formatSummary(summary: RequestTimingSummary): string {
 
   if (summary.failedCount > 0) parts.push(`failed ${summary.failedCount}`);
   if (summary.shortCircuitedCount > 0) {
-    parts.push(`FAILED-FAST ${summary.shortCircuitedCount}`);
+    parts.push(`EMPTY-RESULTS ${summary.shortCircuitedCount}`);
   }
   if (summary.droppedCount > 0) parts.push(`untracked ${summary.droppedCount}`);
 
@@ -317,7 +317,7 @@ export function beginQuery(model: string | undefined, operation: string): QueryF
         const extra = [
           outcome?.rows != null ? `rows=${outcome.rows}` : "",
           outcome?.failed ? "FAILED" : "",
-          outcome?.shortCircuited ? "FAILED-FAST" : "",
+          outcome?.shortCircuited ? "EMPTY-RESULT" : "",
         ]
           .filter(Boolean)
           .join(" ");
@@ -333,26 +333,12 @@ export function beginQuery(model: string | undefined, operation: string): QueryF
   };
 }
 
-let poolDegradedReportedAt = 0;
-const POOL_REPORT_INTERVAL_MS = 30_000;
-
 /**
- * Announce that the connection pool is exhausted and queries are being rejected.
- *
- * Logged regardless of PERF_TIMING, and to stdout, because the per-query Prisma
- * errors are filtered from stderr. At most one line every 30 seconds.
+ * Log pool exhaustion. Always on (not gated by PERF_TIMING), because it means
+ * requests are failing with 503 and the pool size or pooler mode needs attention.
  */
-export function reportPoolDegraded(): void {
-  const now = Date.now();
-  if (now - poolDegradedReportedAt < POOL_REPORT_INTERVAL_MS) return;
-  poolDegradedReportedAt = now;
+export function reportPoolExhausted(model: string | undefined, operation: string): void {
   writeLine(
-    "[db] connection pool exhausted — queries on this server instance are failing with 503 " +
-      "until a connection frees up. Raise the pooler limit or lower connection_limit per instance."
+    `[db] connection pool exhausted after retries (${model ?? "raw"}.${operation}); returned 503`
   );
-}
-
-/** Test seam: clears the once-only guard on the degraded-pool warning. */
-export function resetPoolDegradedReportForTests(): void {
-  poolDegradedReportedAt = 0;
 }

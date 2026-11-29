@@ -28,8 +28,6 @@ export function getMuxConfigFresh() {
   return getMuxConfig();
 }
 
-export const muxConfig = getMuxConfig();
-
 export function isMuxApiConfigured(): boolean {
   const c = getMuxConfig();
   return Boolean(c.tokenId && c.tokenSecret);
@@ -54,10 +52,6 @@ export function assertMuxApiConfigured(): void {
       `Video upload needs Mux. Set ${missing.join(" and ")} in the environment, then restart the server.`
     );
   }
-}
-
-export function isMuxWebhookConfigured(): boolean {
-  return Boolean(getMuxConfig().webhookSecret);
 }
 
 export function isSignedPlaybackConfigured(): boolean {

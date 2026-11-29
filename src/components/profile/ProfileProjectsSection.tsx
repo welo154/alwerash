@@ -2,6 +2,7 @@
 
 import { Swiper, SwiperSlide } from "swiper/react";
 import "swiper/css";
+import { useT } from "@/components/i18n/Tr";
 import { pangeaFontFamily } from "@/lib/fonts/pangea";
 import { useArabicLayout } from "@/components/providers/LocaleProvider";
 import {
@@ -37,12 +38,29 @@ const DEFAULT_PROJECT_CARDS: ProjectQuoteCardData[] = [
 
 /** Same card as “Why students love Alwerash” / course students section — no panel background. */
 export function ProjectQuoteCard({ card }: { card: ProjectQuoteCardData }) {
+  const arabic = useArabicLayout();
+  const t = useT();
+
   return (
-    <div className="h-[327px] w-[587px] max-w-full shrink-0 rounded-[36px] border border-black bg-white pb-[38px] pl-[45px] pr-[28px]">
-      <div className="flex h-full items-start justify-between gap-[16px]">
-        <div className="flex h-full min-h-0 flex-1 flex-col pt-[80px]">
+    <div
+      className={`h-[327px] w-[587px] max-w-full shrink-0 rounded-[36px] bg-white pb-[38px] ${
+        arabic ? "pr-[45px] pl-[28px]" : "pl-[45px] pr-[28px]"
+      }`}
+      style={{ border: "0.3px solid rgba(0, 0, 0, 0.2)" }}
+    >
+      <div
+        className={`flex h-full items-start justify-between gap-[16px] ${
+          arabic ? "flex-row-reverse" : ""
+        }`}
+      >
+        <div
+          className={`flex h-full min-h-0 flex-1 flex-col pt-[80px] ${
+            arabic ? "items-end" : ""
+          }`}
+        >
           <p
             className="m-0"
+            dir={arabic ? "rtl" : undefined}
             style={{
               width: "286px",
               maxWidth: "100%",
@@ -52,12 +70,20 @@ export function ProjectQuoteCard({ card }: { card: ProjectQuoteCardData }) {
               fontStyle: "normal",
               fontWeight: 400,
               lineHeight: "normal",
+              textAlign: arabic ? "right" : undefined,
             }}
           >
-            {`"${card.quote}"`}
+            {`"${t(card.quote)}"`}
           </p>
-          <div className="mt-auto flex items-center gap-[10px] pt-[18px]">
-            <div className="flex h-[63px] w-[63px] items-center justify-center rounded-full border border-black bg-white">
+          <div
+            className={`mt-auto flex items-center gap-[10px] pt-[18px] ${
+              arabic ? "flex-row-reverse" : ""
+            }`}
+          >
+            <div
+              className="flex h-[63px] w-[63px] items-center justify-center rounded-full bg-white"
+              style={{ border: "0.3px solid rgba(0, 0, 0, 0.2)" }}
+            >
               <span
                 style={{
                   color: "var(--Black, #000)",
@@ -71,7 +97,7 @@ export function ProjectQuoteCard({ card }: { card: ProjectQuoteCardData }) {
                 {card.initials}
               </span>
             </div>
-            <div>
+            <div className={arabic ? "text-right" : undefined}>
               <p
                 className="m-0"
                 style={{
@@ -81,13 +107,20 @@ export function ProjectQuoteCard({ card }: { card: ProjectQuoteCardData }) {
                   fontStyle: "normal",
                   fontWeight: 400,
                   lineHeight: "normal",
+                  textTransform: arabic ? "none" : "uppercase",
                 }}
               >
-                {card.name}
+                {t(card.name)}
               </p>
               <span
-                className="mt-[6px] inline-flex h-[31px] items-center rounded-[8px] border border-black px-4"
+                className="mt-[6px] box-border"
                 style={{
+                  display: "inline-flex",
+                  height: 31,
+                  padding: "0 16px",
+                  alignItems: "center",
+                  borderRadius: 25,
+                  border: "0.3px solid rgba(0, 0, 0, 0.2)",
                   background: "var(--Blue, #64E1FF)",
                   color: "var(--Text-Primary, #141413)",
                   fontFamily: pangeaFont,
@@ -97,12 +130,15 @@ export function ProjectQuoteCard({ card }: { card: ProjectQuoteCardData }) {
                   lineHeight: "19.6px",
                 }}
               >
-                {card.role}
+                {t(card.role)}
               </span>
             </div>
           </div>
         </div>
-        <div className="mt-[29px] h-[260px] w-[203px] shrink-0 rounded-[36px] border border-black bg-[#E7E7E7]" />
+        <div
+          className="mt-[29px] h-[260px] w-[203px] shrink-0 rounded-[36px] bg-[#E7E7E7]"
+          style={{ border: "0.3px solid rgba(0, 0, 0, 0.2)" }}
+        />
       </div>
     </div>
   );
@@ -118,17 +154,17 @@ export function ProfileProjectsSection({
   const visible = cards.slice(0, 2);
   const arabic = useArabicLayout();
 
+  const titleInsetClass = arabic
+    ? "max-[743px]:pr-[30px] min-[744px]:max-lg:pr-[61px] lg:pr-[120px] lg:pl-[120px]"
+    : "max-[743px]:pl-[30px] min-[744px]:max-lg:pl-[61px] lg:pl-[120px]";
+
   return (
     <div
-      className={`${
-        arabic
-          ? "text-right max-[743px]:pr-[30px] max-lg:pl-0 min-[744px]:max-lg:pr-[61px] lg:pr-[120px] lg:pl-[120px]"
-          : "max-[743px]:pl-[30px] max-lg:pr-0 min-[744px]:max-lg:pl-[61px] lg:pl-[120px] lg:pr-[120px]"
-      } ${className}`.trim()}
+      className={`${arabic ? "text-right" : ""} ${className}`.trim()}
       aria-label="Projects"
     >
       <h2
-        className="m-0 hidden uppercase max-[743px]:block"
+        className={`m-0 hidden max-[743px]:block ${titleInsetClass} ${arabic ? "" : "uppercase"}`}
         style={{
           color: "var(--Black, #000)",
           fontFamily: pangeaFont,
@@ -136,14 +172,21 @@ export function ProfileProjectsSection({
           fontStyle: "normal",
           fontWeight: 400,
           lineHeight: "120%",
+          textAlign: arabic ? "right" : undefined,
         }}
       >
-        YOUR{" "}
-        <span style={{ fontStyle: "italic", fontWeight: 700 }}>PROJECTS</span>
+        {arabic ? (
+          "مشاريعك"
+        ) : (
+          <>
+            YOUR{" "}
+            <span style={{ fontStyle: "italic", fontWeight: 700 }}>PROJECTS</span>
+          </>
+        )}
       </h2>
 
       <h2
-        className="m-0 hidden uppercase min-[744px]:max-lg:block"
+        className={`m-0 hidden min-[744px]:max-lg:block ${titleInsetClass} ${arabic ? "" : "uppercase"}`}
         style={{
           color: "var(--Black, #000)",
           fontFamily: pangeaFont,
@@ -151,14 +194,21 @@ export function ProfileProjectsSection({
           fontStyle: "normal",
           fontWeight: 400,
           lineHeight: "120%",
+          textAlign: arabic ? "right" : undefined,
         }}
       >
-        YOUR{" "}
-        <span style={{ fontStyle: "italic", fontWeight: 600 }}>PROJECTS</span>
+        {arabic ? (
+          "مشاريعك"
+        ) : (
+          <>
+            YOUR{" "}
+            <span style={{ fontStyle: "italic", fontWeight: 600 }}>PROJECTS</span>
+          </>
+        )}
       </h2>
 
       <h2
-        className="m-0 hidden uppercase lg:block"
+        className={`m-0 hidden lg:block ${titleInsetClass} ${arabic ? "" : "uppercase"}`}
         style={{
           color: "var(--Black, #000)",
           fontFamily: pangeaFont,
@@ -166,26 +216,61 @@ export function ProfileProjectsSection({
           fontStyle: "normal",
           fontWeight: 400,
           lineHeight: "120%",
+          textAlign: arabic ? "right" : undefined,
         }}
       >
-        YOUR{" "}
-        <span style={{ fontStyle: "italic", fontWeight: 600 }}>PROJECTS</span>
+        {arabic ? (
+          "مشاريعك"
+        ) : (
+          <>
+            YOUR{" "}
+            <span style={{ fontStyle: "italic", fontWeight: 600 }}>PROJECTS</span>
+          </>
+        )}
       </h2>
 
-      <div className="mt-[27px] flex flex-col items-center gap-[30px] pr-[30px] min-[744px]:hidden">
-        {visible.map((card, idx) => (
-          <MobileStudentRatingCard key={`${card.name}-${idx}`} card={card} />
-        ))}
+      <div
+        className={`mt-[27px] overflow-x-clip min-[744px]:hidden ${
+          arabic ? "pr-[30px]" : "pl-[30px]"
+        }`}
+      >
+        <Swiper
+          key={arabic ? "mobile-rtl" : "mobile-ltr"}
+          dir={arabic ? "rtl" : "ltr"}
+          slidesPerView="auto"
+          spaceBetween={16}
+          slidesPerGroup={1}
+          slidesOffsetBefore={0}
+          slidesOffsetAfter={30}
+          speed={400}
+          grabCursor
+          allowTouchMove
+          simulateTouch
+          className="overflow-visible!"
+        >
+          {visible.map((card, idx) => (
+            <SwiperSlide key={`${card.name}-${idx}`} className="w-[327px]!">
+              <div className="[&>div]:mx-0">
+                <MobileStudentRatingCard card={card} />
+              </div>
+            </SwiperSlide>
+          ))}
+        </Swiper>
       </div>
 
-      <div className="relative left-1/2 mt-[27px] hidden w-screen max-w-[100vw] -translate-x-1/2 overflow-x-clip min-[744px]:max-lg:block">
+      <div
+        className={`mt-[27px] hidden overflow-x-clip min-[744px]:max-lg:block ${
+          arabic ? "pr-[61px]" : "pl-[61px]"
+        }`}
+      >
         <Swiper
           key={arabic ? "rtl" : "ltr"}
           dir={arabic ? "rtl" : "ltr"}
           slidesPerView="auto"
           spaceBetween={31}
           slidesPerGroup={1}
-          slidesOffsetBefore={61}
+          slidesOffsetBefore={0}
+          slidesOffsetAfter={61}
           speed={400}
           grabCursor
           allowTouchMove
@@ -201,7 +286,9 @@ export function ProfileProjectsSection({
       </div>
 
       <div
-        className="mt-[45px] hidden flex-nowrap items-start lg:flex"
+        className={`mt-[45px] hidden flex-nowrap items-start lg:flex ${titleInsetClass} ${
+          arabic ? "flex-row-reverse justify-start" : "lg:pr-[120px]"
+        }`}
         style={{ gap: 31 }}
       >
         {visible.map((card, idx) => (
