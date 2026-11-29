@@ -494,8 +494,11 @@ model Submission {
   files       SubmissionFile[]
   certificate Certificate?
 
-  @@index([assignmentId])
+  /// One submission per learner per assignment. Without this, two saves at the
+  /// same moment each created a row and the learner ended up with two drafts.
+  @@unique([assignmentId, userId])
   @@index([userId])
+  @@index([status, updatedAt])
   @@map("submissions")
 }
 

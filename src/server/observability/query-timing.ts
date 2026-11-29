@@ -35,7 +35,7 @@ export type QuerySample = {
   durationMs: number;
   rows?: number;
   failed?: boolean;
-  /** Returned fake-empty data because the pool latch was already tripped. */
+  /** Rejected with 503 without reaching the database because the pool circuit was open. */
   shortCircuited?: boolean;
 };
 
@@ -182,7 +182,7 @@ export function formatSummary(summary: RequestTimingSummary): string {
 
   if (summary.failedCount > 0) parts.push(`failed ${summary.failedCount}`);
   if (summary.shortCircuitedCount > 0) {
-    parts.push(`EMPTY-RESULTS ${summary.shortCircuitedCount}`);
+    parts.push(`FAILED-FAST ${summary.shortCircuitedCount}`);
   }
   if (summary.droppedCount > 0) parts.push(`untracked ${summary.droppedCount}`);
 
@@ -317,7 +317,7 @@ export function beginQuery(model: string | undefined, operation: string): QueryF
         const extra = [
           outcome?.rows != null ? `rows=${outcome.rows}` : "",
           outcome?.failed ? "FAILED" : "",
-          outcome?.shortCircuited ? "EMPTY-RESULT" : "",
+          outcome?.shortCircuited ? "FAILED-FAST" : "",
         ]
           .filter(Boolean)
           .join(" ");
@@ -333,26 +333,26 @@ export function beginQuery(model: string | undefined, operation: string): QueryF
   };
 }
 
-let poolDegradedReported = false;
+let poolDegradedReportedAt = 0;
+const POOL_REPORT_INTERVAL_MS = 30_000;
 
 /**
- * Announce that the pool latch has tripped and this instance is now returning
- * empty results for every query.
+ * Announce that the connection pool is exhausted and queries are being rejected.
  *
- * Deliberately logged regardless of PERF_TIMING, and to stdout, because the
- * existing error silencing hides the underlying Prisma error and the failure is
- * otherwise completely invisible.
+ * Logged regardless of PERF_TIMING, and to stdout, because the per-query Prisma
+ * errors are filtered from stderr. At most one line every 30 seconds.
  */
 export function reportPoolDegraded(): void {
-  if (poolDegradedReported) return;
-  poolDegradedReported = true;
+  const now = Date.now();
+  if (now - poolDegradedReportedAt < POOL_REPORT_INTERVAL_MS) return;
+  poolDegradedReportedAt = now;
   writeLine(
-    "[db] connection limit exceeded — this server instance will now return EMPTY results " +
-      "for every query until it restarts. Pages will render with missing data and no error."
+    "[db] connection pool exhausted — queries on this server instance are failing with 503 " +
+      "until a connection frees up. Raise the pooler limit or lower connection_limit per instance."
   );
 }
 
 /** Test seam: clears the once-only guard on the degraded-pool warning. */
 export function resetPoolDegradedReportForTests(): void {
-  poolDegradedReported = false;
+  poolDegradedReportedAt = 0;
 }

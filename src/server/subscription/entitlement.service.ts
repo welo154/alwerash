@@ -76,6 +76,46 @@ async function upsertActiveEntitlement(
 }
 
 /**
+ * Claim a provider event inside the caller's transaction. Returns false when
+ * another delivery of the same event already holds or has finished the claim.
+ *
+ * The up-front "already processed?" read is not enough by itself: two copies of
+ * one webhook arriving together both pass it. The conditional update below takes
+ * the row lock, so the second transaction waits for the first to commit, then
+ * matches zero rows and backs out. Because the claim and the entitlement write
+ * share a transaction, a failure after the claim rolls the claim back too, and
+ * the provider's retry starts clean.
+ */
+async function claimPaymentEvent(
+  tx: Prisma.TransactionClient,
+  event: { provider: SubscriptionProvider; providerEventId: string; eventType: string },
+  now: Date
+): Promise<boolean> {
+  const where = {
+    provider_providerEventId: { provider: event.provider, providerEventId: event.providerEventId },
+  };
+  await tx.paymentEvent.upsert({
+    where,
+    create: {
+      provider: event.provider,
+      providerEventId: event.providerEventId,
+      type: event.eventType,
+      status: "RECEIVED",
+    },
+    update: {},
+  });
+  const claimed = await tx.paymentEvent.updateMany({
+    where: {
+      provider: event.provider,
+      providerEventId: event.providerEventId,
+      status: { not: "PROCESSED" },
+    },
+    data: { status: "PROCESSED", processedAt: now },
+  });
+  return claimed.count === 1;
+}
+
+/**
  * Activate paid access in response to an already-verified provider event.
  *
  * Callers MUST verify the provider signature (HMAC for Paymob) before calling.
@@ -120,26 +160,16 @@ export async function grantEntitlementForVerifiedPayment(params: {
   const now = new Date();
 
   return prisma.$transaction(async (tx) => {
-    // Claim the event first so concurrent deliveries collide here, not on the
-    // entitlement write.
-    await tx.paymentEvent.upsert({
-      where: { provider_providerEventId: { provider, providerEventId } },
-      create: {
-        provider,
-        providerEventId,
-        type: eventType,
-        status: "RECEIVED",
-      },
-      update: {},
-    });
+    const claimed = await claimPaymentEvent(tx, { provider, providerEventId, eventType }, now);
+    if (!claimed) {
+      const current = await tx.entitlement.findUnique({
+        where: { userId_product: { userId, product: ENTITLEMENT_PRODUCT } },
+        select: { expiresAt: true },
+      });
+      return { applied: false, expiresAt: current?.expiresAt ?? null };
+    }
 
     const expiresAt = await upsertActiveEntitlement(tx, userId, durationMonths, now);
-
-    await tx.paymentEvent.update({
-      where: { provider_providerEventId: { provider, providerEventId } },
-      data: { status: "PROCESSED", processedAt: now },
-    });
-
     return { applied: true, expiresAt };
   });
 }
@@ -166,11 +196,8 @@ export async function reverseEntitlementForRefund(params: {
 
   const now = new Date();
   return prisma.$transaction(async (tx) => {
-    await tx.paymentEvent.upsert({
-      where: { provider_providerEventId: { provider, providerEventId } },
-      create: { provider, providerEventId, type: eventType, status: "RECEIVED" },
-      update: {},
-    });
+    const claimed = await claimPaymentEvent(tx, { provider, providerEventId, eventType }, now);
+    if (!claimed) return { applied: false };
 
     const existing = await tx.entitlement.findUnique({
       where: { userId_product: { userId, product: ENTITLEMENT_PRODUCT } },
@@ -186,10 +213,6 @@ export async function reverseEntitlementForRefund(params: {
       });
     }
 
-    await tx.paymentEvent.update({
-      where: { provider_providerEventId: { provider, providerEventId } },
-      data: { status: "PROCESSED", processedAt: now },
-    });
     return { applied: true };
   });
 }

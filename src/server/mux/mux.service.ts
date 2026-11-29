@@ -4,6 +4,7 @@
  */
 import Mux from "@mux/mux-node";
 import { prisma } from "@/server/db/prisma";
+import { AppError } from "@/server/lib/errors";
 import { getMuxConfigFresh, isMuxApiConfigured } from "./config";
 import { pickMuxPlaybackId } from "./playback-id";
 
@@ -34,11 +35,14 @@ export type CreateDirectUploadResult = {
 export async function createDirectUpload(lessonId: string): Promise<CreateDirectUploadResult> {
   const mux = getMux();
   const config = getMuxConfigFresh();
+  // `lesson:<id>:upload:` is the shape the webhook parses, so `video.asset.ready`
+  // can be linked to the lesson even if it arrives before `upload.asset_created`.
+  const passthrough = `lesson:${lessonId}:upload:direct`;
   const upload = await mux.video.uploads.create({
     cors_origin: config.uploadCorsOrigin,
     new_asset_settings: {
       playback_policy: ["signed"],
-      passthrough: lessonId,
+      passthrough,
     },
   });
 
@@ -50,7 +54,7 @@ export async function createDirectUpload(lessonId: string): Promise<CreateDirect
     data: {
       lessonId,
       muxUploadId: upload.id,
-      passthrough: lessonId,
+      passthrough,
       status: "CREATED",
     },
   });
@@ -108,7 +112,7 @@ export async function createDirectUploadForCourseIntro(courseId: string): Promis
   const passthrough = `course:${courseId}`;
 
   const course = await prisma.course.findUnique({ where: { id: courseId }, select: { id: true } });
-  if (!course) throw new Error("Course not found");
+  if (!course) throw new AppError("NOT_FOUND", 404, "Course not found");
 
   const upload = await mux.video.uploads.create({
     cors_origin: config.uploadCorsOrigin,

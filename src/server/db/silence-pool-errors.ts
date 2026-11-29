@@ -1,10 +1,13 @@
-const POOL_MARKERS = [
-  "EMAXCONNSESSION",
-  "max clients reached",
-  "session mode",
-  "pool_size",
-  "PrismaClientUnknownRequestError",
-];
+/**
+ * Pool-exhaustion errors are printed by Prisma once per failed query, which under
+ * load buries everything else. They are dropped from stderr here; the database
+ * client reports the condition once per incident on stdout instead (see
+ * `reportPoolDegraded`). Only text matching the specific pool markers is
+ * filtered, so unrelated database errors still reach the logs.
+ */
+import { isPoolExhaustedText } from "@/server/db/pool-guard";
+
+export { isPoolExhaustedText };
 
 function textOf(value: unknown, depth = 0): string {
   if (value == null || depth > 5) return "";
@@ -22,10 +25,6 @@ function textOf(value: unknown, depth = 0): string {
     }
   }
   return String(value);
-}
-
-export function isPoolExhaustedText(text: string): boolean {
-  return POOL_MARKERS.some((marker) => text.includes(marker));
 }
 
 const g = globalThis as unknown as { __alwerashSilencedPoolErrors?: boolean };

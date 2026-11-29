@@ -282,7 +282,6 @@ components/
 | GET, PUT, DELETE | `/api/admin/mentors/[id]` | Mentor CRUD |
 | GET, POST | `/api/admin/instructors` | Instructor user management |
 | POST | `/api/admin/course-instructors` | Assign instructor to course |
-| POST | `/api/admin/video/uploads` | Mux direct upload for lesson |
 | POST | `/api/admin/lessons/[lessonId]/upload` | Mux upload (legacy path) |
 | GET | `/api/admin/lessons/[lessonId]/video/sync` | Sync lesson video from Mux |
 | POST | `/api/admin/courses/[courseId]/intro-video/upload` | Course intro video upload |

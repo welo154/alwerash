@@ -1,5 +1,6 @@
 import { prisma } from "@/server/db/prisma";
 import { AppError } from "@/server/lib/errors";
+import { countLearnersByCourse } from "@/server/content/course-learners";
 
 export async function instructorListCourses(actorUserId: string) {
   const courses = await prisma.course.findMany({
@@ -8,23 +9,8 @@ export async function instructorListCourses(actorUserId: string) {
     orderBy: [{ createdAt: "asc" }],
   });
 
-  const withCounts = await Promise.all(
-    courses.map(async (course) => {
-      const attendees = await prisma.lessonProgress.findMany({
-        where: {
-          lesson: {
-            published: true,
-            module: { courseId: course.id },
-          },
-        },
-        select: { userId: true },
-        distinct: ["userId"],
-      });
-      return { ...course, attendeeCount: attendees.length };
-    })
-  );
-
-  return withCounts;
+  const learners = await countLearnersByCourse(courses.map((c) => c.id));
+  return courses.map((course) => ({ ...course, attendeeCount: learners.get(course.id) ?? 0 }));
 }
 
 export async function instructorGetCourseLearners(

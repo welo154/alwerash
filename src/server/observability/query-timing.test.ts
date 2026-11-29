@@ -174,7 +174,7 @@ describe("formatSummary", () => {
     const text = formatSummary(
       summarize([sample(1, "a.findMany", 0, 1, { shortCircuited: true })], "/home")
     );
-    expect(text).toContain("EMPTY-RESULTS");
+    expect(text).toContain("FAILED-FAST");
   });
 
   it("includes the page label and repeated queries", () => {

@@ -2,6 +2,7 @@ import { SubmissionStatus } from "@prisma/client";
 import { z } from "zod";
 import { prisma } from "@/server/db/prisma";
 import { AppError } from "@/server/lib/errors";
+import { countDistinctLearners, countLearnersByCourse } from "@/server/content/course-learners";
 import {
   certificatePath,
   issueCertificateForSubmission,
@@ -12,6 +13,9 @@ const ReviewSubmissionSchema = z.object({
   grade: z.number().int().min(0).max(100).optional(),
   status: z.enum(["REVIEWED", "NEEDS_CHANGES"]),
 });
+
+/** Most recent first; the mentor pages do not paginate yet. */
+const MAX_LISTED_SUBMISSIONS = 500;
 
 function mentorCourseWhere(mentorId: string) {
   return { mentorId };
@@ -28,17 +32,6 @@ function mentorSubmissionWhere(mentorId: string, courseId?: string) {
   };
 }
 
-async function countLearnersForCourse(courseId: string) {
-  const rows = await prisma.lessonProgress.findMany({
-    where: {
-      lesson: { published: true, module: { courseId } },
-    },
-    select: { userId: true },
-    distinct: ["userId"],
-  });
-  return rows.length;
-}
-
 export async function mentorListCourses(mentorId: string) {
   const courses = await prisma.course.findMany({
     where: mentorCourseWhere(mentorId),
@@ -46,22 +39,24 @@ export async function mentorListCourses(mentorId: string) {
     orderBy: [{ order: "asc" }, { createdAt: "asc" }],
   });
 
-  const withCounts = await Promise.all(
-    courses.map(async (course) => {
-      const [attendeeCount, pendingSubmissions] = await Promise.all([
-        countLearnersForCourse(course.id),
-        prisma.submission.count({
-          where: {
-            status: SubmissionStatus.SUBMITTED,
-            assignment: { courseId: course.id },
-          },
-        }),
-      ]);
-      return { ...course, attendeeCount, pendingSubmissions };
-    })
-  );
+  const courseIds = courses.map((c) => c.id);
+  const [learners, pendingRows] = await Promise.all([
+    countLearnersByCourse(courseIds),
+    prisma.assignment.findMany({
+      where: { courseId: { in: courseIds } },
+      select: {
+        courseId: true,
+        _count: { select: { submissions: { where: { status: SubmissionStatus.SUBMITTED } } } },
+      },
+    }),
+  ]);
+  const pending = new Map(pendingRows.map((row) => [row.courseId, row._count.submissions]));
 
-  return withCounts;
+  return courses.map((course) => ({
+    ...course,
+    attendeeCount: learners.get(course.id) ?? 0,
+    pendingSubmissions: pending.get(course.id) ?? 0,
+  }));
 }
 
 export async function mentorGetDashboardStats(mentorId: string) {
@@ -71,7 +66,7 @@ export async function mentorGetDashboardStats(mentorId: string) {
   });
   const courseIds = courses.map((c) => c.id);
 
-  const [pendingSubmissions, reviewedThisWeek, learnerRows] = await Promise.all([
+  const [pendingSubmissions, reviewedThisWeek, totalLearners] = await Promise.all([
     prisma.submission.count({
       where: {
         status: SubmissionStatus.SUBMITTED,
@@ -85,20 +80,12 @@ export async function mentorGetDashboardStats(mentorId: string) {
         ...mentorSubmissionWhere(mentorId),
       },
     }),
-    courseIds.length
-      ? prisma.lessonProgress.findMany({
-          where: {
-            lesson: { published: true, module: { courseId: { in: courseIds } } },
-          },
-          select: { userId: true },
-          distinct: ["userId"],
-        })
-      : Promise.resolve([]),
+    countDistinctLearners(courseIds),
   ]);
 
   return {
     courseCount: courses.length,
-    totalLearners: learnerRows.length,
+    totalLearners,
     pendingSubmissions,
     reviewedThisWeek,
   };
@@ -143,6 +130,7 @@ export async function mentorListSubmissions(
       ...(filters?.status ? { status: filters.status } : {}),
     },
     orderBy: [{ updatedAt: "desc" }],
+    take: MAX_LISTED_SUBMISSIONS,
     select: {
       id: true,
       status: true,
@@ -204,6 +192,18 @@ export async function adminReviewSubmission(submissionId: string, input: unknown
 
 async function reviewSubmissionCore(submissionId: string, input: unknown) {
   const data = ReviewSubmissionSchema.parse(input);
+
+  // A review marked REVIEWED issues the course certificate. Only work the learner
+  // has actually handed in may be reviewed; otherwise an unfinished draft could
+  // be approved and certified.
+  const current = await prisma.submission.findUnique({
+    where: { id: submissionId },
+    select: { status: true },
+  });
+  if (!current) throw new AppError("NOT_FOUND", 404, "Submission not found");
+  if (current.status === SubmissionStatus.DRAFT) {
+    throw new AppError("BAD_REQUEST", 400, "This submission has not been sent for review yet");
+  }
   const updated = await prisma.submission.update({
     where: { id: submissionId },
     data: {

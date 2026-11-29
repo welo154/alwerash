@@ -1,5 +1,10 @@
 import { PrismaClient } from "@prisma/client";
-import { isPoolExhaustedText, silencePoolErrors } from "@/server/db/silence-pool-errors";
+import {
+  PoolCircuit,
+  databaseUnavailableError,
+  isPoolExhaustedText,
+} from "@/server/db/pool-guard";
+import { silencePoolErrors } from "@/server/db/silence-pool-errors";
 import { beginQuery, reportPoolDegraded } from "@/server/observability/query-timing";
 
 silencePoolErrors();
@@ -54,24 +59,6 @@ const POOL_RETRY_DELAYS_MS = [200, 500];
 
 function sleep(ms: number): Promise<void> {
   return new Promise((resolve) => setTimeout(resolve, ms));
-}
-
-function emptyQueryResult(operation: string): unknown {
-  switch (operation) {
-    case "findMany":
-    case "$queryRaw":
-    case "$queryRawUnsafe":
-      return [];
-    case "count":
-    case "$executeRaw":
-    case "$executeRawUnsafe":
-      return 0;
-    case "aggregate":
-    case "groupBy":
-      return {};
-    default:
-      return null;
-  }
 }
 
 /** Avoid `new URL()` — passwords with `@` / `#` make that parser fail and skip pool settings. */
@@ -179,8 +166,14 @@ const PRISMA_CLIENT_REV = 2;
 const globalForPrisma = globalThis as unknown as {
   prisma?: PrismaClient;
   prismaRev?: number;
-  prismaPoolBroken?: boolean;
+  prismaPoolCircuit?: PoolCircuit;
 };
+
+/** One circuit per server instance, shared across hot reloads in development. */
+function poolCircuit(): PoolCircuit {
+  globalForPrisma.prismaPoolCircuit ??= new PoolCircuit();
+  return globalForPrisma.prismaPoolCircuit;
+}
 
 function createClient(): PrismaClient {
   const url = resolveDatabaseUrl();
@@ -205,9 +198,13 @@ function createClient(): PrismaClient {
       async $allOperations({ model, operation, args, query }) {
         const finish = beginQuery(model, operation);
 
-        if (globalForPrisma.prismaPoolBroken) {
+        const circuit = poolCircuit();
+
+        // Fail fast while the pool is known to be exhausted, rather than joining
+        // the queue. Never answered with made-up data: see pool-guard.ts.
+        if (circuit.isOpen()) {
           finish?.({ shortCircuited: true });
-          return emptyQueryResult(operation);
+          throw databaseUnavailableError();
         }
         try {
           const result = await query(args);
@@ -218,10 +215,13 @@ function createClient(): PrismaClient {
             finish?.({ failed: true });
             throw error;
           }
+          // Pool errors happen while acquiring a connection, before the statement
+          // is sent, so repeating the query cannot apply a write twice.
           for (const delayMs of POOL_RETRY_DELAYS_MS) {
             await sleep(delayMs);
             try {
               const result = await query(args);
+              circuit.close();
               finish?.({ rows: Array.isArray(result) ? result.length : undefined });
               return result;
             } catch (retryError) {
@@ -229,13 +229,12 @@ function createClient(): PrismaClient {
                 finish?.({ failed: true });
                 throw retryError;
               }
-              error = retryError;
             }
           }
-          globalForPrisma.prismaPoolBroken = true;
+          circuit.trip();
           finish?.({ failed: true });
           reportPoolDegraded();
-          return emptyQueryResult(operation);
+          throw databaseUnavailableError();
         }
       },
     },

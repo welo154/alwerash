@@ -8,14 +8,14 @@ import { describe, expect, it, vi, beforeEach, afterEach } from "vitest";
 const userFindUnique = vi.fn();
 const paymentEventFindUnique = vi.fn();
 const paymentEventUpsert = vi.fn();
-const paymentEventUpdate = vi.fn();
+const paymentEventUpdateMany = vi.fn();
 const entitlementFindUnique = vi.fn();
 const entitlementUpsert = vi.fn();
 
 const tx = {
   paymentEvent: {
     upsert: (...a: unknown[]) => paymentEventUpsert(...a),
-    update: (...a: unknown[]) => paymentEventUpdate(...a),
+    updateMany: (...a: unknown[]) => paymentEventUpdateMany(...a),
   },
   entitlement: {
     findUnique: (...a: unknown[]) => entitlementFindUnique(...a),
@@ -44,7 +44,7 @@ beforeEach(() => {
     userFindUnique,
     paymentEventFindUnique,
     paymentEventUpsert,
-    paymentEventUpdate,
+    paymentEventUpdateMany,
     entitlementFindUnique,
     entitlementUpsert,
   ]) {
@@ -55,7 +55,7 @@ beforeEach(() => {
   entitlementFindUnique.mockResolvedValue(null);
   entitlementUpsert.mockResolvedValue({});
   paymentEventUpsert.mockResolvedValue({});
-  paymentEventUpdate.mockResolvedValue({});
+  paymentEventUpdateMany.mockResolvedValue({ count: 1 });
 });
 
 afterEach(() => {
@@ -78,8 +78,8 @@ describe("grantEntitlementForVerifiedPayment", () => {
       create: { status: string };
     };
     expect(upsertArg.create.status).toBe("ACTIVE");
-    expect(paymentEventUpdate).toHaveBeenCalledTimes(1);
-    const updateArg = paymentEventUpdate.mock.calls[0][0] as {
+    expect(paymentEventUpdateMany).toHaveBeenCalledTimes(1);
+    const updateArg = paymentEventUpdateMany.mock.calls[0][0] as {
       data: { status: string };
     };
     expect(updateArg.data.status).toBe("PROCESSED");
@@ -93,6 +93,23 @@ describe("grantEntitlementForVerifiedPayment", () => {
       provider: "PAYMOB",
       providerEventId: "evt-1",
       eventType: "TRANSACTION",
+      userId: "user-1",
+      durationMonths: 12,
+    });
+
+    expect(res.applied).toBe(false);
+    expect(entitlementUpsert).not.toHaveBeenCalled();
+  });
+
+  it("does not extend access when a concurrent delivery already claimed the event", async () => {
+    // Both deliveries passed the up-front check; this one loses the row-level claim.
+    paymentEventUpdateMany.mockResolvedValue({ count: 0 });
+    entitlementFindUnique.mockResolvedValue({ expiresAt: new Date("2030-01-01") });
+
+    const res = await grantEntitlementForVerifiedPayment({
+      provider: "POLAR",
+      providerEventId: "order:1",
+      eventType: "order.paid",
       userId: "user-1",
       durationMonths: 12,
     });

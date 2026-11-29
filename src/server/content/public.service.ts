@@ -1233,18 +1233,30 @@ export async function publicSearch(query: string, limit = 10) {
   return { tracks, courses };
 }
 
-/** Public list of mentors for the Mentors page. */
+/**
+ * Public list of mentors for the Mentors page.
+ *
+ * Returns an empty list when the database cannot be reached, like the other
+ * catalog reads. The page is prerendered during `next build`, and an uncaught
+ * error there failed the whole deployment whenever the database was unavailable
+ * at build time.
+ */
 export async function publicListMentors() {
-  return prisma.mentor.findMany({
-    orderBy: { createdAt: "asc" },
-    select: {
-      id: true,
-      name: true,
-      photo: true,
-      certificateName: true,
-      aboutMe: true,
-    },
-  });
+  try {
+    return await prisma.mentor.findMany({
+      orderBy: { createdAt: "asc" },
+      select: {
+        id: true,
+        name: true,
+        photo: true,
+        certificateName: true,
+        aboutMe: true,
+      },
+    });
+  } catch (e) {
+    logCatalogError("publicListMentors", e);
+    return [];
+  }
 }
 
 export type { LandingMostsMentorCardDto };

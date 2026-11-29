@@ -5,7 +5,22 @@ import { readRequestContext } from "@/server/security/request-context";
 
 export const dynamic = "force-dynamic";
 
+/** Longer than any course title. Caps the cost of the `ILIKE '%q%'` scan. */
+const MAX_QUERY_LENGTH = 80;
+const DEFAULT_LIMIT = 10;
+const MAX_LIMIT = 20;
+
+function parseLimit(raw: string | null): number {
+  const n = Number(raw);
+  if (!Number.isInteger(n) || n < 1) return DEFAULT_LIMIT;
+  return Math.min(n, MAX_LIMIT);
+}
+
 export async function GET(request: NextRequest) {
+  const q = (request.nextUrl.searchParams.get("q") ?? "").trim().slice(0, MAX_QUERY_LENGTH);
+  // Nothing to look up, so do not spend a rate-limit write on it.
+  if (!q) return Response.json({ tracks: [], courses: [] });
+
   const { ip } = await readRequestContext();
   const limited = await consumeRateLimit(RATE_LIMITS.searchPerIp, ip);
   if (!limited.allowed) {
@@ -15,8 +30,6 @@ export async function GET(request: NextRequest) {
     );
   }
 
-  const q = request.nextUrl.searchParams.get("q") ?? "";
-  const limit = Math.min(Number(request.nextUrl.searchParams.get("limit")) || 10, 20);
-  const result = await publicSearch(q, limit);
+  const result = await publicSearch(q, parseLimit(request.nextUrl.searchParams.get("limit")));
   return Response.json(result);
 }

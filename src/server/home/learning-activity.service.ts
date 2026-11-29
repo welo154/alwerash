@@ -1,4 +1,3 @@
-import type { Prisma } from "@prisma/client";
 
 import { prisma } from "@/server/db/prisma";
 import {
@@ -111,49 +110,6 @@ export async function getMonthActivitySummary(
   } catch (err) {
     console.error("[learning-activity] getMonthActivitySummary failed", err);
     return emptyMonthActivitySummary(now);
-  }
-}
-
-export async function bumpAggregatesForWatchDelta(
-  tx: Prisma.TransactionClient,
-  params: { userId: string; courseId: string; dayUtc: Date; delta: number }
-): Promise<void> {
-  const { userId, courseId, dayUtc, delta } = params;
-  if (delta <= 0) return;
-
-  const day = utcCalendarDate(dayUtc);
-
-  try {
-    await tx.userLearningDay.upsert({
-      where: {
-        userId_day: { userId, day },
-      },
-      create: {
-        userId,
-        day,
-        watchSecondsTotal: delta,
-      },
-      update: {
-        watchSecondsTotal: { increment: delta },
-      },
-    });
-
-    await tx.userCourseLearningDay.upsert({
-      where: {
-        userId_courseId_day: { userId, courseId, day },
-      },
-      create: {
-        userId,
-        courseId,
-        day,
-        watchSecondsTotal: delta,
-      },
-      update: {
-        watchSecondsTotal: { increment: delta },
-      },
-    });
-  } catch (err) {
-    console.error("[learning-activity] bumpAggregatesForWatchDelta failed", err);
   }
 }
 

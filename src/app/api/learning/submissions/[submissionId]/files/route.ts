@@ -2,7 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { requireApiSession, sessionErrorResponse } from "@/server/auth/live-session";
 import { AppError } from "@/server/lib/errors";
 import { prisma } from "@/server/db/prisma";
-import { addSubmissionFile } from "@/server/learning/submission.service";
+import { MAX_FILES_PER_SUBMISSION, addSubmissionFile } from "@/server/learning/submission.service";
 import { putObject } from "@/server/storage/object-storage";
 import { readValidatedUpload, uniqueObjectName } from "@/server/storage/upload";
 import { submissionObjectKey } from "@/server/storage/submission-files";
@@ -28,10 +28,17 @@ export async function POST(
   const { submissionId } = await ctx.params;
   const submission = await prisma.submission.findFirst({
     where: { id: submissionId, userId: session.user.id },
-    select: { id: true },
+    select: { id: true, _count: { select: { files: true } } },
   });
   if (!submission) {
     return NextResponse.json({ error: "Submission not found" }, { status: 404 });
+  }
+  // Checked before the bytes are stored, so a full submission cannot keep filling the bucket.
+  if (submission._count.files >= MAX_FILES_PER_SUBMISSION) {
+    return NextResponse.json(
+      { error: `A submission can have at most ${MAX_FILES_PER_SUBMISSION} files` },
+      { status: 400 }
+    );
   }
 
   const limited = await consumeRateLimit(RATE_LIMITS.uploadPerUser, session.user.id);
