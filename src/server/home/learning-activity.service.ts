@@ -1,4 +1,3 @@
-import type { Prisma } from "@prisma/client";
 
 import { prisma } from "@/server/db/prisma";
 import {
@@ -25,7 +24,7 @@ export {
 /** Max seconds credited toward aggregates per debounced PATCH (abuse / clock skew guard). */
 export const MAX_WATCH_DELTA_PER_PATCH = 300;
 
-function utcCalendarDate(d: Date): Date {
+export function utcCalendarDate(d: Date): Date {
   return new Date(Date.UTC(d.getUTCFullYear(), d.getUTCMonth(), d.getUTCDate()));
 }
 
@@ -76,49 +75,6 @@ export async function getWeeklyActivitySummary(
     const message = err instanceof Error ? err.message : String(err);
     console.warn("[learning-activity] getWeeklyActivitySummary unavailable:", message);
     return emptyWeeklyActivitySummary(now);
-  }
-}
-
-export async function bumpAggregatesForWatchDelta(
-  tx: Prisma.TransactionClient,
-  params: { userId: string; courseId: string; dayUtc: Date; delta: number }
-): Promise<void> {
-  const { userId, courseId, dayUtc, delta } = params;
-  if (delta <= 0) return;
-
-  const day = utcCalendarDate(dayUtc);
-
-  try {
-    await tx.userLearningDay.upsert({
-      where: {
-        userId_day: { userId, day },
-      },
-      create: {
-        userId,
-        day,
-        watchSecondsTotal: delta,
-      },
-      update: {
-        watchSecondsTotal: { increment: delta },
-      },
-    });
-
-    await tx.userCourseLearningDay.upsert({
-      where: {
-        userId_courseId_day: { userId, courseId, day },
-      },
-      create: {
-        userId,
-        courseId,
-        day,
-        watchSecondsTotal: delta,
-      },
-      update: {
-        watchSecondsTotal: { increment: delta },
-      },
-    });
-  } catch (err) {
-    console.error("[learning-activity] bumpAggregatesForWatchDelta failed", err);
   }
 }
 

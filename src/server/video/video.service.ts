@@ -1,8 +1,7 @@
 // file: src/server/video/video.service.ts
-import crypto from "crypto";
 import { prisma } from "@/server/db/prisma";
 import { AppError } from "@/server/lib/errors";
-import { mux, playbackTTL, playbackTTLSeconds, playbackUrl, uploadCorsOrigin } from "./mux";
+import { mux, playbackTTL, playbackTTLSeconds, playbackUrl } from "./mux";
 import { isSignedPlaybackConfigured } from "@/server/mux/config";
 import { pickMuxPlaybackId } from "@/server/mux/playback-id";
 import { assertCanAccessLessonPlayback } from "./playback-access";
@@ -19,45 +18,6 @@ function parseCourseIdFromPassthrough(passthrough?: string | null): string | nul
   if (!passthrough) return null;
   const m = passthrough.match(/^course:(.+)$/);
   return m?.[1] ?? null;
-}
-
-export async function adminCreateMuxDirectUploadForLesson(lessonId: string) {
-  // Ensure lesson exists (avoid orphan uploads)
-  const lesson = await prisma.lesson.findUnique({ where: { id: lessonId }, select: { id: true } });
-  if (!lesson) throw new AppError("NOT_FOUND", 404, "Lesson not found");
-
-  // Create a local upload record first (unique placeholder; updated after Mux response)
-  const pendingUploadId = `PENDING_${crypto.randomUUID()}`;
-  const local = await prisma.videoUpload.create({
-    data: {
-      lessonId,
-      muxUploadId: pendingUploadId,
-      status: "CREATED",
-    },
-  });
-
-  const passthrough = `lesson:${lessonId}:upload:${local.id}`;
-
-  // Create Mux direct upload (signed playback policy)
-  const upload = await mux.video.uploads.create({
-    cors_origin: uploadCorsOrigin(),
-    new_asset_settings: {
-      passthrough,
-      playback_policy: ["signed"],
-    },
-  });
-
-  if (!upload?.id || !upload?.url) {
-    throw new AppError("INTERNAL", 500, "Mux upload create failed");
-  }
-
-  // Update local record with real Mux upload ID + passthrough
-  await prisma.videoUpload.update({
-    where: { id: local.id },
-    data: { muxUploadId: upload.id, passthrough },
-  });
-
-  return { uploadId: upload.id, url: upload.url, passthrough };
 }
 
 export async function getSignedPlaybackForLesson(params: {

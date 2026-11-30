@@ -1,3 +1,5 @@
+import { AppError } from "@/server/lib/errors";
+
 /**
  * Mux env config. Used for API (upload/create) and optional signed playback.
  * Read lazily so process.env is read at request time (after Next.js has loaded .env).
@@ -38,6 +40,18 @@ export function getMissingMuxApiVars(): string[] {
   if (!c.tokenId) missing.push("MUX_TOKEN_ID");
   if (!c.tokenSecret) missing.push("MUX_TOKEN_SECRET");
   return missing;
+}
+
+/** For admin API routes: 503 naming the missing variables instead of an opaque crash. */
+export function assertMuxApiConfigured(): void {
+  const missing = getMissingMuxApiVars();
+  if (missing.length > 0) {
+    throw new AppError(
+      "UNAVAILABLE",
+      503,
+      `Video upload needs Mux. Set ${missing.join(" and ")} in the environment, then restart the server.`
+    );
+  }
 }
 
 export function isSignedPlaybackConfigured(): boolean {

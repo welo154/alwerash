@@ -1,46 +1,19 @@
-import { NextRequest, NextResponse } from "next/server";
-import { getToken } from "next-auth/jwt";
-import { syncLessonVideoFromMux } from "@/server/mux/mux.service";
-import { isMuxApiConfigured } from "@/server/mux/config";
+import { NextResponse } from "next/server";
+import { requireRole } from "@/server/auth/require";
 import { prisma } from "@/server/db/prisma";
+import { AppError } from "@/server/lib/errors";
+import { handleRoute } from "@/server/lib/route";
+import { assertMuxApiConfigured } from "@/server/mux/config";
+import { syncLessonVideoFromMux } from "@/server/mux/mux.service";
 
-export async function GET(
-  req: NextRequest,
-  { params }: { params: Promise<{ lessonId: string }> }
-) {
-  const token = await getToken({
-    req,
-    secret: process.env.AUTH_SECRET ?? process.env.NEXTAUTH_SECRET,
-  });
-  if (!token?.sub) {
-    return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
-  }
-  const roles = (token.roles as string[] | undefined) ?? [];
-  if (!roles.includes("ADMIN")) {
-    return NextResponse.json({ error: "Forbidden" }, { status: 403 });
-  }
+/** GET — ask Mux whether the upload finished, for when the webhook cannot reach this server. */
+export const GET = handleRoute(async (_req: Request, ctx: { params: Promise<{ lessonId: string }> }) => {
+  await requireRole(["ADMIN"]);
+  assertMuxApiConfigured();
+  const { lessonId } = await ctx.params;
 
-  if (!isMuxApiConfigured()) {
-    return NextResponse.json({ error: "Mux not configured" }, { status: 503 });
-  }
+  const lesson = await prisma.lesson.findUnique({ where: { id: lessonId }, select: { id: true } });
+  if (!lesson) throw new AppError("NOT_FOUND", 404, "Lesson not found");
 
-  const { lessonId } = await params;
-  const lesson = await prisma.lesson.findUnique({
-    where: { id: lessonId },
-    select: { id: true },
-  });
-  if (!lesson) {
-    return NextResponse.json({ error: "Lesson not found" }, { status: 404 });
-  }
-
-  try {
-    const result = await syncLessonVideoFromMux(lessonId);
-    return NextResponse.json(result);
-  } catch (err) {
-    console.error("Sync lesson video failed:", err);
-    return NextResponse.json(
-      { error: "Sync failed", message: err instanceof Error ? err.message : "Unknown error" },
-      { status: 500 }
-    );
-  }
-}
+  return NextResponse.json(await syncLessonVideoFromMux(lessonId));
+});

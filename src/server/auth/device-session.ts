@@ -15,6 +15,7 @@
  * AUTH_SECRET, so an attacker holding the value cannot mint a usable session
  * without also holding the signing secret.
  */
+import { cache } from "react";
 import { headers } from "next/headers";
 import { prisma } from "@/server/db/prisma";
 import { AppError } from "@/server/lib/errors";
@@ -136,8 +137,13 @@ export type DeviceSessionCheck =
  *
  * A row belonging to a different user is reported as UNKNOWN rather than
  * REVOKED, so a stolen or guessed id reveals nothing about whether it exists.
+ *
+ * Cached per request: a layout and its page both gate on the same cookie, and
+ * the second check would otherwise repeat the same database read.
  */
-export async function checkDeviceSession(
+export const checkDeviceSession = cache(readDeviceSession);
+
+async function readDeviceSession(
   userId: string,
   sid: string | null | undefined
 ): Promise<DeviceSessionCheck> {

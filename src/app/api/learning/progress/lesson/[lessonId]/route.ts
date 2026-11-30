@@ -6,119 +6,70 @@
  * progress against paid lessons.
  */
 import { NextResponse } from "next/server";
+import type { Session } from "next-auth";
 import { requireAuth } from "@/server/auth/require";
 import { authorizeLessonAccess } from "@/server/authz/lesson-access";
-import { getLessonProgress, saveLessonProgress } from "@/server/learning/progress.service";
+import {
+  getLessonProgress,
+  saveLessonProgress,
+  type LessonProgressRecord,
+} from "@/server/learning/progress.service";
 import { updateLessonProgressBodySchema } from "@/server/learning/progress.schemas";
-import { AppError } from "@/server/lib/errors";
+import { handleRoute } from "@/server/lib/route";
 
 const PRIVATE_HEADERS = { "Cache-Control": "private, no-store" } as const;
 
-function errorResponse(e: unknown) {
-  if (e instanceof AppError) {
-    return NextResponse.json(
-      { error: e.code, message: e.message },
-      { status: e.status, headers: PRIVATE_HEADERS }
-    );
-  }
-  return null;
+type Ctx = { params: Promise<{ lessonId: string }> };
+
+/** Returns the course the lesson belongs to, which the save needs anyway. */
+async function authorize(session: Session, lessonId: string) {
+  return authorizeLessonAccess({
+    lessonId,
+    action: "WRITE_PROGRESS",
+    viewer: {
+      userId: session.user.id,
+      email: session.user.email ?? null,
+      roles: session.user.roles ?? [],
+    },
+  });
 }
 
-export async function GET(
-  _request: Request,
-  { params }: { params: Promise<{ lessonId: string }> }
-) {
-  try {
-    const session = await requireAuth();
-    const { lessonId } = await params;
-
-    await authorizeLessonAccess({
+function progressJson(lessonId: string, progress: LessonProgressRecord | null) {
+  return NextResponse.json(
+    {
       lessonId,
-      action: "WRITE_PROGRESS",
-      viewer: {
-        userId: session.user.id,
-        email: session.user.email ?? null,
-        roles: session.user.roles ?? [],
-      },
-    });
-
-    const progress = await getLessonProgress(session.user.id, lessonId);
-    if (!progress) {
-      return NextResponse.json(
-        {
-          lessonId,
-          lastPositionSeconds: 0,
-          watchSeconds: 0,
-          completedAt: null,
-        },
-        { status: 200, headers: PRIVATE_HEADERS }
-      );
-    }
-
-    return NextResponse.json(
-      {
-        lessonId: progress.lessonId,
-        lastPositionSeconds: progress.lastPositionSeconds,
-        watchSeconds: progress.watchSeconds,
-        completedAt: progress.completedAt?.toISOString() ?? null,
-      },
-      { headers: PRIVATE_HEADERS }
-    );
-  } catch (e) {
-    const res = errorResponse(e);
-    if (res) return res;
-    throw e;
-  }
+      lastPositionSeconds: progress?.lastPositionSeconds ?? 0,
+      watchSeconds: progress?.watchSeconds ?? 0,
+      completedAt: progress?.completedAt?.toISOString() ?? null,
+    },
+    { headers: PRIVATE_HEADERS }
+  );
 }
 
-export async function PATCH(
-  request: Request,
-  { params }: { params: Promise<{ lessonId: string }> }
-) {
-  try {
-    const session = await requireAuth();
-    const { lessonId } = await params;
+export const GET = handleRoute(async (_request: Request, ctx: Ctx) => {
+  const session = await requireAuth();
+  const { lessonId } = await ctx.params;
+  await authorize(session, lessonId);
 
-    await authorizeLessonAccess({
-      lessonId,
-      action: "WRITE_PROGRESS",
-      viewer: {
-        userId: session.user.id,
-        email: session.user.email ?? null,
-        roles: session.user.roles ?? [],
-      },
-    });
+  return progressJson(lessonId, await getLessonProgress(session.user.id, lessonId));
+});
 
-    const body = await request.json();
-    const parsed = updateLessonProgressBodySchema.safeParse(body);
-    if (!parsed.success) {
-      return NextResponse.json(
-        { error: "Invalid body", details: parsed.error.flatten() },
-        { status: 400, headers: PRIVATE_HEADERS }
-      );
-    }
+export const PATCH = handleRoute(async (request: Request, ctx: Ctx) => {
+  const session = await requireAuth();
+  const { lessonId } = await ctx.params;
+  const grant = await authorize(session, lessonId);
 
-    const { positionSeconds, durationSeconds, watchedSecondsTotal } = parsed.data;
-    const progress = await saveLessonProgress(
-      session.user.id,
-      lessonId,
-      positionSeconds,
-      durationSeconds,
-      watchedSecondsTotal !== undefined ? { watchedSecondsTotal } : undefined
-    );
+  // A malformed body is a ZodError, which handleRoute reports as 400.
+  const body = updateLessonProgressBodySchema.parse(await request.json().catch(() => null));
 
-    return NextResponse.json(
-      {
-        lessonId: progress.lessonId,
-        lastPositionSeconds: progress.lastPositionSeconds,
-        watchSeconds: progress.watchSeconds,
-        completedAt: progress.completedAt?.toISOString() ?? null,
-      },
-      { headers: PRIVATE_HEADERS }
-    );
-  } catch (e) {
-    const res = errorResponse(e);
-    if (res) return res;
-    throw e;
-  }
-}
+  const progress = await saveLessonProgress({
+    userId: session.user.id,
+    lessonId,
+    courseId: grant.courseId,
+    positionSeconds: body.positionSeconds,
+    durationSeconds: body.durationSeconds,
+    watchedSecondsTotal: body.watchedSecondsTotal,
+  });
+
+  return progressJson(lessonId, progress);
+});
