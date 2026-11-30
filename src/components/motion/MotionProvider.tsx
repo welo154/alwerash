@@ -2,6 +2,12 @@
 
 import { useEffect, useRef } from "react";
 import { usePathname } from "next/navigation";
+import {
+  MOTION_DURATION_MS,
+  MOTION_EASE,
+  MOTION_MAX_STAGGER_STEPS,
+  MOTION_STAGGER_MS,
+} from "./tokens";
 
 /**
  * Site-wide motion, driven by data attributes so pages stay server components:
@@ -9,6 +15,8 @@ import { usePathname } from "next/navigation";
  *   <section data-reveal="">…</section>              fades and rises into view once
  *   <div data-reveal-stagger="">{cards}</div>        children reveal one after another
  *   className="motion-lift"                       card lifts on hover (CSS only)
+ *
+ * Tokens and the other utilities live in src/app/motion.css and ./tokens.ts.
  *
  * Plus a short fade of <main> on client-side navigation.
  *
@@ -21,9 +29,9 @@ import { usePathname } from "next/navigation";
  */
 
 const REVEAL_SELECTOR = "[data-reveal], [data-reveal-stagger]";
-const STAGGER_STEP_MS = 70;
-const MAX_STAGGER_STEPS = 8;
-const REVEAL_DURATION_MS = 700;
+const STAGGER_STEP_MS = MOTION_STAGGER_MS;
+const MAX_STAGGER_STEPS = MOTION_MAX_STAGGER_STEPS;
+const REVEAL_DURATION_MS = MOTION_DURATION_MS.slow;
 
 declare global {
   interface Window {
@@ -111,8 +119,8 @@ export function MotionProvider() {
     if (!motionEnabled() || pathname?.startsWith("/admin")) return;
     const main = document.querySelector("main");
     main?.animate?.([{ opacity: 0 }, { opacity: 1 }], {
-      duration: 320,
-      easing: "cubic-bezier(0.22, 1, 0.36, 1)",
+      duration: MOTION_DURATION_MS.base,
+      easing: MOTION_EASE.out,
     });
   }, [pathname]);
 

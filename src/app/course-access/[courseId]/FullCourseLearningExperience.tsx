@@ -880,7 +880,12 @@ export function FullCourseLearningExperience({
     [handleDuration, refreshCourseProgress]
   );
 
+  // Animate the lesson list only when the learner switches sections, never on
+  // first paint (it holds the page's largest content).
+  const [moduleSwitched, setModuleSwitched] = useState(false);
+
   const selectModule = useCallback((moduleId: string) => {
+    setModuleSwitched(true);
     setSelectedModuleId(moduleId);
     setOpenMap((prev) => ({ ...prev, [moduleId]: true }));
   }, []);
@@ -1100,7 +1105,10 @@ export function FullCourseLearningExperience({
       <div className="mt-[48px] flex flex-col max-[743px]:gap-[66px] min-[744px]:max-lg:mt-[50px] min-[744px]:max-lg:gap-[60px] lg:flex-row lg:items-start lg:gap-[94px] lg:ar:w-[1201px] lg:ar:max-w-full lg:ar:justify-between lg:ar:gap-0">
         <div className="min-w-0 max-lg:order-2 max-lg:flex-none min-[744px]:max-lg:w-full min-[744px]:max-lg:px-[61px] lg:order-1 lg:w-[775px] lg:max-w-[775px] lg:flex-none" aria-label="Section content">
           {selectedModule ? (
-            <div className="flex w-full flex-col lg:ar:items-stretch lg:ar:text-right">
+            <div
+              key={moduleSwitched ? selectedModule.id : undefined}
+              className={`flex w-full flex-col lg:ar:items-stretch lg:ar:text-right${moduleSwitched ? " motion-enter" : ""}`}
+            >
               <SectionHeader
                 courseTitle={courseTitle}
                 courseTitleAr={courseTitleAr}

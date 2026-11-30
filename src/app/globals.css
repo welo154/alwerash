@@ -1,4 +1,5 @@
 @import "tailwindcss";
+@import "./motion.css";
 
 /* Full-bleed sections use w-screen (100vw); with a vertical scrollbar that can widen the layout. */
 html {
@@ -58,7 +59,7 @@ body {
   --shadow-card-hover: 0 8px 24px rgb(0 0 0 / 0.08), 0 16px 40px rgb(0 0 0 / 0.06);
   --shadow-btn: 0 2px 8px rgb(234 179 8 / 0.25);
   --shadow-btn-hover: 0 4px 14px rgb(234 179 8 / 0.35);
-  --ease-out-smooth: cubic-bezier(0.22, 1, 0.36, 1);
+  /* Easing and durations live in ./motion.css. */
 }
 
 /* Pointer cursor for all clickable elements */
@@ -72,20 +73,6 @@ select,
 label:has(input[type="checkbox"]),
 label:has(input[type="radio"]) {
   cursor: pointer;
-}
-
-@keyframes toast-in {
-  from {
-    opacity: 0;
-    transform: translateY(8px);
-  }
-  to {
-    opacity: 1;
-    transform: translateY(0);
-  }
-}
-.animate-toast-in {
-  animation: toast-in 0.25s ease-out;
 }
 
 .auth-login-field-input::placeholder {
@@ -1565,7 +1552,7 @@ label:has(input[type="radio"]) {
 
 /* Card hover - lift, depth, no layout shift (transform + shadow only) */
 .card-hover {
-  transition: transform 0.35s var(--ease-out-smooth), box-shadow 0.35s var(--ease-out-smooth), border-color 0.25s ease;
+  transition: transform var(--duration-base) var(--ease-out), box-shadow var(--duration-base) var(--ease-out), border-color var(--duration-base) ease;
   box-shadow: var(--shadow-card);
 }
 .card-hover:hover {
@@ -1576,7 +1563,7 @@ label:has(input[type="radio"]) {
 /* Primary button - depth and hover feedback */
 .btn-primary {
   box-shadow: var(--shadow-btn);
-  transition: transform 0.2s var(--ease-out-smooth), box-shadow 0.25s ease, background-color 0.2s ease;
+  transition: transform var(--duration-fast) var(--ease-out), box-shadow var(--duration-base) ease, background-color var(--duration-fast) ease;
 }
 .btn-primary:hover {
   box-shadow: var(--shadow-btn-hover);
@@ -1594,90 +1581,6 @@ label:has(input[type="radio"]) {
   background-color: rgb(38 38 38);
   color: rgb(255 255 255);
 }
-
-/*
- * ── Site motion (src/components/motion/MotionProvider.tsx) ──────────────────
- * [data-reveal]          fades and rises into view once
- * [data-reveal-stagger]  its children reveal one after another
- * .motion-lift           card lifts on hover
- * Hidden states apply only while <html data-motion="on"> (set before paint,
- * never set for reduced motion), so content is visible without JavaScript.
- */
-@media (prefers-reduced-motion: no-preference) {
-  html[data-motion="on"] [data-reveal]:not([data-revealed]),
-  html[data-motion="on"] [data-reveal-stagger]:not([data-revealed]) > * {
-    opacity: 0;
-    transform: translate3d(0, 28px, 0);
-  }
-  html[data-motion="on"] [data-reveal][data-revealed]:not([data-reveal-done]),
-  html[data-motion="on"] [data-reveal-stagger][data-revealed]:not([data-reveal-done]) > * {
-    transition:
-      opacity 0.7s var(--ease-out-smooth),
-      transform 0.7s var(--ease-out-smooth);
-  }
-  html[data-motion="on"] [data-reveal-stagger][data-revealed]:not([data-reveal-done]) > * {
-    transition-delay: calc(var(--reveal-i, 0) * 70ms);
-  }
-}
-
-@media (hover: hover) and (prefers-reduced-motion: no-preference) {
-  .motion-lift {
-    transition:
-      transform 0.35s var(--ease-out-smooth),
-      box-shadow 0.35s var(--ease-out-smooth);
-  }
-  .motion-lift:hover {
-    transform: translate3d(0, -6px, 0);
-    box-shadow: 0 18px 40px -20px rgb(0 0 0 / 0.35);
-  }
-}
-
-/* Fade-in animation for sections */
-@keyframes fade-in-up {
-  from {
-    opacity: 0;
-    transform: translateY(16px);
-  }
-  to {
-    opacity: 1;
-    transform: translateY(0);
-  }
-}
-.animate-fade-in-up {
-  animation: fade-in-up 0.5s ease-out forwards;
-}
-
-/* Stagger children for sequential fade-in */
-.stagger-children > * {
-  opacity: 0;
-  animation: fade-in-up 0.5s ease-out forwards;
-}
-.stagger-children > *:nth-child(1) { animation-delay: 0.05s; }
-.stagger-children > *:nth-child(2) { animation-delay: 0.1s; }
-.stagger-children > *:nth-child(3) { animation-delay: 0.15s; }
-.stagger-children > *:nth-child(4) { animation-delay: 0.2s; }
-.stagger-children > *:nth-child(5) { animation-delay: 0.25s; }
-.stagger-children > *:nth-child(6) { animation-delay: 0.3s; }
-
-/* Video lesson page - subtle scale-in for player */
-@keyframes scale-in {
-  from {
-    opacity: 0;
-    transform: scale(0.98) translateY(8px);
-  }
-  to {
-    opacity: 1;
-    transform: scale(1) translateY(0);
-  }
-}
-.animate-scale-in {
-  animation: scale-in 0.5s cubic-bezier(0.22, 1, 0.36, 1) forwards;
-}
-
-/* Staggered delay utilities for lesson page */
-.animation-delay-75 { animation-delay: 75ms; }
-.animation-delay-150 { animation-delay: 150ms; }
-.animation-delay-225 { animation-delay: 225ms; }
 
 /*
  * ── Hero mosaic (edge-linked 2×2) ────────────────────────────────────────────

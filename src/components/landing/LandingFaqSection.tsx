@@ -317,7 +317,7 @@ export function LandingFaqSection({
     <section
       className="mt-[145px] w-full bg-white pb-0 pl-4 pr-4 sm:px-6"
       aria-labelledby="landing-faq-heading"
-      data-gsap-reveal
+      data-reveal=""
     >
       <div className="mx-auto max-w-[1600px]">
         <h2

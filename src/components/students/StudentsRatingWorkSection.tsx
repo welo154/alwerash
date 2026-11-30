@@ -473,7 +473,7 @@ export function StudentsRatingWorkSection({
     <section
       className={`w-full overflow-x-hidden ${sectionClassName}`.trim()}
       aria-label="Why students love Alwerash"
-      data-gsap-reveal
+      data-reveal=""
     >
       <div className={`mx-auto w-[1303px] max-w-full ${className}`.trim()}>
         <div className="relative h-[977px] w-full overflow-hidden">

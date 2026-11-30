@@ -175,7 +175,7 @@ export function TrackCoursesSection({
         ) : (
           <div
             className="flex min-w-0 flex-col items-center gap-y-[30px] min-[744px]:max-lg:mx-auto min-[744px]:max-lg:grid min-[744px]:max-lg:w-max min-[744px]:max-lg:grid-cols-[repeat(2,345px)] min-[744px]:max-lg:justify-items-start min-[744px]:max-lg:gap-x-[33px] lg:grid lg:items-start lg:justify-start lg:gap-x-[27px] lg:gap-y-[40px] lg:[grid-template-columns:repeat(auto-fill,346px)]"
-            data-gsap-stagger-group
+            data-reveal-stagger=""
           >
             {visibleCourses.map((tile) => (
               <div

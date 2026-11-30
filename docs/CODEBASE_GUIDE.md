@@ -38,7 +38,7 @@ Last reviewed: November 2026 (416 files under `src/`).
 | Payments | Polar (`@polar-sh/sdk`) | 1.x | Hosted USD card checkout and order webhooks |
 | Email | Resend | 6 | Verification, password reset and notification emails |
 | File storage | Supabase Storage (REST) | — | Profile, mentor and student-project images (public bucket); assignment submissions (private bucket) |
-| Animation | GSAP + ScrollTrigger; custom reveal system | 3.14 | Guest landing animations; site-wide scroll reveals (`src/components/motion`) |
+| Animation | CSS motion system + Web Animations API (GSAP is still installed but unused) | — | Shared tokens and utilities in `src/app/motion.css`; scroll reveals, presence and tokens in `src/components/motion` |
 | Carousels | Swiper | 12 | Course, track and library carousels |
 | Smooth scroll | Lenis | 1.3 | Smooth page scrolling |
 | Icons | lucide-react | 0.575 | UI icons |
@@ -115,7 +115,8 @@ Next.js maps folders to URLs. `page.tsx` is the page, `layout.tsx` wraps its chi
 | File | Responsibility |
 |---|---|
 | `layout.tsx` | Root HTML for every page: reads the language cookie, sets `<html lang>`, Arabic or English metadata, the motion boot script, and wraps pages in toast, session, language, motion, smooth-scroll and layout providers |
-| `globals.css` | Tailwind setup, design tokens (colours, fonts, easing), `en:`/`ar:` variants, motion and reveal styles, custom component styles |
+| `globals.css` | Tailwind setup, design tokens (colours, fonts), `en:`/`ar:` variants, custom component styles; imports `motion.css` |
+| `motion.css` | The motion system: easing, duration and distance tokens, `--motion-dir` for right-to-left mirroring, and every motion utility (reveal, lift, press, enter, dropdown, pop, overlay/dialog, drawer, skeleton, field) |
 | `page.tsx` | `/`: guest landing page (signed-in users are redirected by the proxy) |
 | `error.tsx` | Error screen for a failing page |
 | `global-error.tsx` | Last-resort error screen when the root layout itself fails |
@@ -282,7 +283,6 @@ Each `route.ts` exports functions named after HTTP methods. All admin routes are
 | **`cards/`** | Catalog cards: `CatalogShowcaseCard` (the large track/course card), `catalog-showcase-map.ts` (turns database rows into card props), `landing-showcase-cards.ts` (static landing cards), `index.ts` (exports) |
 | `certificates/CertificateDocument.tsx`, `Certificate.module.css`, `PrintCertificateButton.tsx` | Printable certificate and its print button |
 | `course/CourseComingSoonPanel.tsx` | "Coming soon" panel on a course page |
-| `gsap/GsapAnimationLayer.tsx` | GSAP animations on the guest landing (hero entrance, reveals, hover) |
 | **`home/`** | Signed-in home: `LoggedInHome` (page composition), `ContinueLearningSection`, `TrackActivitySection`, `ActivityScheduleCard` (weekly schedule), `ActivityProgressMobileCard`, `WeeklyActivityBarCard`, `HomeTrackExplorerSection` (track filter and carousel, also on the landing), `LibraryPopularsSection` |
 | `i18n/Tr.tsx`, `i18n/LocalizedText.tsx` | Client translation helpers: `useT`/`<Tr>` for UI strings, `LocalizedText` for authored English/Arabic content |
 | **`landing/`** | Guest landing page: `GuestLanding` (composition), `HeroSection`, `LandingCurrentMostsSection` (popular mentors), `LandingEverythingInOneSection`, `LandingFaqSection`, `LandingGetStartedCtaSection`, `LandingMentorCard`, `LandingMentorModal`, `LandingMobileFooter`, `LandingSocialSignInRow`, `index.ts` |
@@ -291,6 +291,7 @@ Each `route.ts` exports functions named after HTTP methods. All admin routes are
 | `learning/AssignmentSubmissionPanel.tsx` | Assignment brief, file upload and submit, inside the course player |
 | **`library/`** | Library section (content is static, from `library-books.ts` and `library-categories.ts`): header, featured book, welcome, category grid and cards, track tags, book grid and detail views, articles, podcasts, search form and results, material cards, sorting, `library-card-copy.ts` (card text) |
 | `motion/MotionProvider.tsx`, `motion/motion-boot.ts` | Site-wide scroll reveals, card hover lift, page fade; the boot script that enables them before first paint |
+| `motion/tokens.ts`, `motion/usePresence.ts` | Motion tokens for JavaScript (mirror `motion.css`); a hook that keeps menus and modals mounted for their exit animation |
 | **`profile/`** | Profile page: `ProfileHeader`, `ProfileInfoPanel`, `ProfilePhotoFrame`, `ProfileEditModal`, `ProfileProjectsSection`, `ProfileSectionTabs` |
 | `providers/LocaleProvider.tsx` | Client language state: starts from the server's cookie, switches language, saves the cookie |
 | `providers/LenisProvider.tsx` | Smooth scrolling |

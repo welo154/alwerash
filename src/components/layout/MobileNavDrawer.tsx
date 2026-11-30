@@ -181,14 +181,11 @@ export function MobileNavDrawer({
       id="mobile-nav-drawer"
       aria-hidden={!open}
       inert={!open ? true : undefined}
-      className={`fixed inset-0 z-[110] overflow-y-auto bg-white lg:hidden ${
+      data-state={open ? "open" : "closed"}
+      className={`motion-drawer fixed inset-0 z-[110] overflow-y-auto bg-white lg:hidden ${
         open ? "pointer-events-auto" : "pointer-events-none"
       }`}
-      style={{
-        fontFamily: pangeaFont,
-        transform: open ? "translateX(0)" : "translateX(-100%)",
-        transition: "transform 320ms ease-out",
-      }}
+      style={{ fontFamily: pangeaFont }}
     >
       <div className="relative w-full pt-[37px] min-[744px]:pt-[7px]">
         <div className="relative mx-auto h-[47px] w-[382px] max-w-full min-[744px]:hidden">
@@ -287,7 +284,7 @@ export function MobileNavDrawer({
       </div>
 
       <div className="pt-[30px]">
-        <nav aria-label="Site" className={primaryGroupClass} style={primaryLink}>
+        <nav aria-label="Site" data-drawer-item="" className={primaryGroupClass} style={{ ...primaryLink, "--drawer-i": 0 } as CSSProperties}>
           <MenuLink href="/course" onClose={onClose} style={primaryLink}>
             {arabic ? "الدورات" : "COURSES"}
           </MenuLink>
@@ -306,7 +303,7 @@ export function MobileNavDrawer({
         />
 
         {isGuest ? (
-          <nav aria-label="Account" className={guestGroupClass} style={guestAuthLink}>
+          <nav aria-label="Account" data-drawer-item="" className={guestGroupClass} style={{ ...guestAuthLink, "--drawer-i": 1 } as CSSProperties}>
             <MenuLink href="/login" onClose={onClose} style={guestAuthLink}>
               {arabic ? "تسجيل الدخول" : "LOG IN"}
             </MenuLink>
@@ -316,7 +313,7 @@ export function MobileNavDrawer({
           </nav>
         ) : (
           <>
-            <nav aria-label="Account" className={accountGroupClass} style={secondaryLink}>
+            <nav aria-label="Account" data-drawer-item="" className={accountGroupClass} style={{ ...secondaryLink, "--drawer-i": 1 } as CSSProperties}>
               <MenuLink href="/profile" onClose={onClose} style={secondaryLink}>
                 {arabic ? "ملفي الشخصي" : "My Profile"}
               </MenuLink>
@@ -349,8 +346,9 @@ export function MobileNavDrawer({
 
             <nav
               aria-label="Support"
+              data-drawer-item=""
               className={`${accountGroupClass} pb-[40px]`}
-              style={secondaryLink}
+              style={{ ...secondaryLink, "--drawer-i": 2 } as CSSProperties}
             >
               <MenuAction
                 style={secondaryLink}

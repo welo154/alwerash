@@ -82,7 +82,7 @@ export function AuthFieldError({
   if (!message) return null;
 
   return (
-    <p id={id} className="m-0 mt-2" style={authFieldErrorStyle} role="alert">
+    <p id={id} className="motion-enter m-0 mt-2" style={authFieldErrorStyle} role="alert">
       {t(message)}
     </p>
   );
@@ -147,7 +147,7 @@ export function AuthTextField({
 
   return (
     <div className={`auth-field-wrap flex w-[604px] max-w-full flex-col${className ? ` ${className}` : ""}`}>
-      <div className="auth-field-box" style={authFieldStyle}>
+      <div className="auth-field-box motion-field" style={authFieldStyle}>
         <input
           id={id}
           name={name}
@@ -192,7 +192,7 @@ export function AuthPasswordField({
 
   return (
     <div className="auth-field-wrap flex w-[604px] max-w-full flex-col">
-      <div className="auth-field-box" style={authFieldStyle}>
+      <div className="auth-field-box motion-field" style={authFieldStyle}>
         <input
           id="password"
           name="password"

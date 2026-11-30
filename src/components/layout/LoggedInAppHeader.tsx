@@ -137,7 +137,7 @@ export function LoggedInAppHeader({
                     xmlns="http://www.w3.org/2000/svg"
                     viewBox="0 0 20 20"
                     fill="none"
-                    className="h-4 w-4 transition-transform duration-150 group-hover:rotate-180"
+                    className="h-4 w-4 transition-transform duration-(--duration-base) ease-(--ease-out) group-hover:rotate-180 group-has-focus-visible:rotate-180"
                     aria-hidden
                   >
                     <path d="M5 7.5L10 12.5L15 7.5" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" />
@@ -150,7 +150,7 @@ export function LoggedInAppHeader({
                   aria-hidden
                 />
 
-                <div className="absolute top-full left-0 z-2000 mt-1 opacity-0 pointer-events-none group-hover:pointer-events-auto group-hover:opacity-100">
+                <div className="motion-dropdown absolute top-full left-0 z-2000 mt-1 opacity-0 pointer-events-none group-hover:pointer-events-auto group-hover:opacity-100 group-has-focus-visible:pointer-events-auto group-has-focus-visible:opacity-100">
                   <CoursesMegaMenuPanel />
                 </div>
               </div>

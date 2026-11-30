@@ -6,6 +6,8 @@ import { signOutToHome } from "@/lib/auth/signOutToHome";
 import { useRef, useEffect, useState, type ReactNode } from "react";
 import { useToast } from "@/components/Toast";
 import { useLocale } from "@/components/providers/LocaleProvider";
+import { usePresence } from "@/components/motion/usePresence";
+import { MOTION_DURATION_MS } from "@/components/motion/tokens";
 
 const pangeaFont =
   '"FwTRIAL Pangea VAR", var(--font-dm-sans), ui-sans-serif, system-ui, sans-serif';
@@ -91,6 +93,7 @@ export function UserMenu({ user, theme = "black" }: UserMenuProps) {
   const displayName = (user.name ?? "User").trim() || "User";
   const displayEmail = user.email?.trim() ?? "";
   const close = () => setOpen(false);
+  const menu = usePresence(open, MOTION_DURATION_MS.fast);
 
   useEffect(() => {
     function handleClickOutside(e: MouseEvent) {
@@ -98,8 +101,15 @@ export function UserMenu({ user, theme = "black" }: UserMenuProps) {
         setOpen(false);
       }
     }
+    function handleEscape(e: KeyboardEvent) {
+      if (e.key === "Escape") setOpen(false);
+    }
     document.addEventListener("mousedown", handleClickOutside);
-    return () => document.removeEventListener("mousedown", handleClickOutside);
+    document.addEventListener("keydown", handleEscape);
+    return () => {
+      document.removeEventListener("mousedown", handleClickOutside);
+      document.removeEventListener("keydown", handleEscape);
+    };
   }, []);
 
   return (
@@ -139,9 +149,10 @@ export function UserMenu({ user, theme = "black" }: UserMenuProps) {
         )}
       </button>
 
-      {open && (
+      {menu.present && (
         <div
-          className="absolute right-0 top-full z-2500 mt-2 w-[277px] overflow-hidden rounded-[50px] border-2 border-black bg-white shadow-[4px_4px_10px_0_rgba(0,0,0,0.25)]"
+          data-state={menu.state}
+          className="motion-pop absolute right-0 top-full z-2500 mt-2 w-[277px] overflow-hidden rounded-[50px] border-2 border-black bg-white shadow-[4px_4px_10px_0_rgba(0,0,0,0.25)]"
           style={{ fontFamily: pangeaFont }}
           role="menu"
         >
