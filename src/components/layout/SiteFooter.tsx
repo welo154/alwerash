@@ -149,7 +149,7 @@ export function SiteFooter({
             dir="ltr"
             className={`flex shrink-0 flex-row flex-nowrap items-center gap-[40px] ${arabic ? "flex-row-reverse" : ""}`}
           >
-            <div className="flex items-center gap-[3px] text-black">
+            <div className="flex items-center gap-[10px] text-black">
               <a
                 href="https://instagram.com"
                 target="_blank"

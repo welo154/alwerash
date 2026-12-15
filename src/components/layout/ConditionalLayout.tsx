@@ -4,6 +4,7 @@ import { usePathname } from "next/navigation";
 import { SiteLayout } from "./SiteLayout";
 import { AdminLayout } from "./AdminLayout";
 import { ConditionalSiteFooter } from "./ConditionalSiteFooter";
+import { EventsHeader } from "@/components/events/EventsHeader";
 import { LibraryHeader } from "@/components/library/LibraryHeader";
 
 function isStandaloneRoute(pathname: string) {
@@ -24,6 +25,8 @@ export function ConditionalLayout({ children }: { children: React.ReactNode }) {
   const isStandalone = isStandaloneRoute(pathname);
   /** Library has its own dedicated header — skip the global SiteHeader. */
   const isLibrary = pathname === "/library" || pathname.startsWith("/library/");
+  /** Events uses the Figma events header. The shared site footer stays. */
+  const isEvents = pathname === "/events" || pathname.startsWith("/events/");
 
   if (isAdmin) {
     return <AdminLayout>{children}</AdminLayout>;
@@ -66,10 +69,22 @@ export function ConditionalLayout({ children }: { children: React.ReactNode }) {
       <div className="flex min-h-screen min-w-0 flex-col overflow-x-clip bg-white">
         <div className="w-full min-w-0">
           <div className="mx-auto w-full max-w-[1440px] min-w-0">
-            <LibraryHeader compactBottom={pathname.startsWith("/library/books")} />
+            <LibraryHeader />
           </div>
         </div>
         <main className="w-full min-w-0 flex-1">{children}</main>
+        <ConditionalSiteFooter />
+      </div>
+    );
+  }
+
+  if (isEvents) {
+    return (
+      <div className="flex min-h-screen min-w-0 flex-col overflow-x-clip bg-white">
+        <div className="relative mx-auto w-full min-w-0 max-w-[1440px] flex-1">
+          <EventsHeader variant={pathname === "/events" ? "listing" : "detail"} />
+          <main className="w-full min-w-0">{children}</main>
+        </div>
         <ConditionalSiteFooter />
       </div>
     );

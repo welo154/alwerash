@@ -1,3 +1,5 @@
-import TracksPage from "@/app/tracks/page";
+import { EventsListing } from "@/components/events/EventsListing";
 
-export default TracksPage;
+export default function EventsPage() {
+  return <EventsListing />;
+}

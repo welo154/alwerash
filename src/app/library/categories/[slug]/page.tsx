@@ -1,26 +1,14 @@
 import { notFound } from "next/navigation";
-import { LearnCoursesSidebar } from "@/components/learn/LearnCoursesSidebar";
-import { LibraryArticlesSection } from "@/components/library/LibraryArticlesSection";
-import { LibraryCategoryMaterialsSection } from "@/components/library/LibraryCategoryMaterialsSection";
-import { LibraryPodcastsSection } from "@/components/library/LibraryPodcastsSection";
-import {
-  buildLibrarySidebarCategories,
-  getLibraryCategoryBySlug,
-} from "@/components/library/library-categories";
-import { getLibraryBooksByCategory } from "@/components/library/library-books";
+import { LibraryBooksView } from "@/components/library/category/LibraryBooksView";
+import { LibraryArticlesView, LibraryPodcastsView } from "@/components/library/category/LibraryMediaCategoryView";
+import { getLibraryCategoryBySlug } from "@/components/library/library-categories";
 
 const pangeaFont =
   '"FwTRIAL Pangea VAR", var(--font-dm-sans), ui-sans-serif, system-ui, sans-serif';
 
-const READY_CATEGORY_SLUGS = new Set([
-  "book-section",
-  "podcasts-section",
-  "articles-section",
-]);
-
 function LibraryCategoryPlaceholder({ title }: { title: string }) {
   return (
-    <div className="min-w-0 px-[27px]">
+    <div className="min-w-0 px-[27px] py-12">
       <h1
         className="m-0 text-black"
         style={{
@@ -52,41 +40,9 @@ export default async function LibraryCategoryPage({
   const category = getLibraryCategoryBySlug(slug);
   if (!category) notFound();
 
-  const sidebarCategories = buildLibrarySidebarCategories();
-  const isReady = READY_CATEGORY_SLUGS.has(slug);
-  const isBleedSection =
-    slug === "podcasts-section" || slug === "articles-section";
+  if (slug === "book-section") return <LibraryBooksView />;
+  if (slug === "podcasts-section") return <LibraryPodcastsView />;
+  if (slug === "articles-section") return <LibraryArticlesView />;
 
-  return (
-    <div className="min-w-0 max-w-full overflow-x-clip bg-white pb-16 pt-[50px] font-sans">
-      <div
-        className={`w-full min-w-0 pl-6 sm:pl-8 lg:pl-10 ${
-          isBleedSection ? "pr-0" : "mx-auto max-w-[1400px]"
-        }`}
-      >
-        <div className="flex min-w-0 max-w-full flex-col gap-8 lg:flex-row lg:items-start lg:gap-[55px]">
-          <LearnCoursesSidebar
-            categories={sidebarCategories}
-            activeCategoryKey={category.key}
-            showCoursesSection={false}
-          />
-
-          <main className="min-w-0 flex-1 overflow-x-clip">
-            {slug === "podcasts-section" ? (
-              <LibraryPodcastsSection />
-            ) : slug === "articles-section" ? (
-              <LibraryArticlesSection />
-            ) : isReady ? (
-              <LibraryCategoryMaterialsSection
-                categoryTitle={slug === "book-section" ? "BOOKS" : category.label}
-                books={getLibraryBooksByCategory(slug)}
-              />
-            ) : (
-              <LibraryCategoryPlaceholder title={category.label} />
-            )}
-          </main>
-        </div>
-      </div>
-    </div>
-  );
+  return <LibraryCategoryPlaceholder title={category.label} />;
 }

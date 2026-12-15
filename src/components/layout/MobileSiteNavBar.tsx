@@ -27,6 +27,11 @@ const TABLET_SEARCH_BAR_GAP = 10;
 const TABLET_MENU_GAP = 21;
 const TABLET_MENU = { width: 31, height: 21 } as const;
 const TABLET_MENU_RIGHT = TABLET_SEARCH_RIGHT - TABLET_MENU_GAP - TABLET_MENU.width;
+/** Library Figma: bigger icons with a 2px stroke, sitting a little further from the edge. */
+const LARGE_ICONS = {
+  mobile: { search: 25, searchRight: 62, menu: { width: 30, height: 21 }, menuRight: 15 },
+  tablet: { search: 28, searchRight: 85, searchTop: 22.6, menu: { width: 33, height: 23 }, menuRight: 33 },
+} as const;
 
 export function MobileSiteNavLogo({
   homeHref = "/",
@@ -73,10 +78,12 @@ export function MobileSiteNavActions({
   outlinedSearch = false,
   variant = "mobile",
   tabletSearch = "home",
+  largeIcons = false,
 }: {
   outlinedSearch?: boolean;
   variant?: "mobile" | "tablet";
   tabletSearch?: "home" | "site";
+  largeIcons?: boolean;
 }) {
   const [searchOpen, setSearchOpen] = useState(false);
   const [menuOpen, setMenuOpen] = useState(false);
@@ -126,9 +133,13 @@ export function MobileSiteNavActions({
   }, [searchOpen]);
 
   const isTablet = variant === "tablet";
+  const large = largeIcons ? LARGE_ICONS[isTablet ? "tablet" : "mobile"] : null;
   const tabletBar = tabletSearch === "site" ? TABLET_SEARCH_BAR_SITE : TABLET_SEARCH_BAR_HOME;
-  const searchIconSize = isTablet ? TABLET_SEARCH_ICON : SEARCH_ICON_SIZE;
-  const searchIconClosedRight = isTablet ? TABLET_SEARCH_RIGHT : 58;
+  const searchIconSize = large?.search ?? (isTablet ? TABLET_SEARCH_ICON : SEARCH_ICON_SIZE);
+  const searchIconClosedRight = large?.searchRight ?? (isTablet ? TABLET_SEARCH_RIGHT : 58);
+  const menuSize = large?.menu ?? (isTablet ? TABLET_MENU : { width: 28, height: MENU_ICON_HEIGHT });
+  const menuRight = large?.menuRight ?? (isTablet ? TABLET_MENU_RIGHT : 11);
+  const tabletSearchTop = largeIcons ? LARGE_ICONS.tablet.searchTop : TABLET_SEARCH_TOP;
   const searchIconOpenRight = isTablet
     ? TABLET_SEARCH_OPEN_RIGHT
     : outlinedSearch
@@ -159,14 +170,14 @@ export function MobileSiteNavActions({
     : baseSearchBarWidth;
   const searchBarHeight = isTablet ? tabletBar.height : SEARCH_BAR_HEIGHT;
   const searchBarTop = isTablet
-    ? TABLET_SEARCH_TOP + (TABLET_SEARCH_ICON - tabletBar.height) / 2 - 1
+    ? tabletSearchTop + (searchIconSize - tabletBar.height) / 2 - 1
     : SEARCH_BAR_TOP;
   const searchIconTop = isTablet
-    ? TABLET_SEARCH_TOP
-    : SEARCH_BAR_TOP + (SEARCH_BAR_HEIGHT - SEARCH_ICON_SIZE) / 2;
+    ? tabletSearchTop
+    : SEARCH_BAR_TOP + (SEARCH_BAR_HEIGHT - searchIconSize) / 2;
   const menuIconTop = isTablet
-    ? TABLET_SEARCH_TOP + (TABLET_SEARCH_ICON - TABLET_MENU.height) / 2
-    : SEARCH_BAR_TOP + (SEARCH_BAR_HEIGHT - MENU_ICON_HEIGHT) / 2;
+    ? tabletSearchTop + (searchIconSize - menuSize.height) / 2
+    : SEARCH_BAR_TOP + (SEARCH_BAR_HEIGHT - menuSize.height) / 2;
 
   return (
     <div ref={actionsRef} className="pointer-events-none absolute inset-0 z-[80] overflow-visible">
@@ -204,31 +215,54 @@ export function MobileSiteNavActions({
         aria-label={searchOpen ? "Close search" : "Search"}
         aria-expanded={searchOpen}
         onClick={() => setSearchOpen((open) => !open)}
-        className={`pointer-events-auto absolute z-[100] flex items-center justify-center ${
-          isTablet ? "h-[26px] w-[26px]" : "h-[23px] w-[23px]"
-        }`}
+        className="pointer-events-auto absolute z-[100] flex items-center justify-center"
         style={{
           top: searchIconTop,
           right: searchIconRight,
+          width: searchIconSize,
+          height: searchIconSize,
           transition: "right 300ms ease-out",
         }}
       >
-            <svg
-              xmlns="http://www.w3.org/2000/svg"
-              width={isTablet ? 26 : 23}
-              height={isTablet ? 26 : 23}
-              viewBox="0 0 21 21"
-              fill="none"
-              aria-hidden
-            >
-              <path
-                d="M19.75 19.75L15.1583 15.1583M17.6389 9.19444C17.6389 13.8582 13.8582 17.6389 9.19444 17.6389C4.53071 17.6389 0.75 13.8582 0.75 9.19444C0.75 4.53071 4.53071 0.75 9.19444 0.75C13.8582 0.75 17.6389 4.53071 17.6389 9.19444Z"
-                stroke="#1E1E1E"
-                strokeWidth="1.5"
-                strokeLinecap="round"
-                strokeLinejoin="round"
-              />
-            </svg>
+        {large ? (
+          <svg
+            xmlns="http://www.w3.org/2000/svg"
+            width={searchIconSize}
+            height={searchIconSize}
+            viewBox={isTablet ? "0 0 28 28" : "0 0 25 25"}
+            fill="none"
+            aria-hidden
+          >
+            <path
+              d={
+                isTablet
+                  ? "M27 27L20.7167 20.7167M24.1111 12.5556C24.1111 18.9375 18.9375 24.1111 12.5556 24.1111C6.1736 24.1111 1 18.9375 1 12.5556C1 6.1736 6.1736 1 12.5556 1C18.9375 1 24.1111 6.1736 24.1111 12.5556Z"
+                  : "M24 24L18.4417 18.4417M21.4444 11.2222C21.4444 16.8678 16.8678 21.4444 11.2222 21.4444C5.57664 21.4444 1 16.8678 1 11.2222C1 5.57664 5.57664 1 11.2222 1C16.8678 1 21.4444 5.57664 21.4444 11.2222Z"
+              }
+              stroke="#1E1E1E"
+              strokeWidth="2"
+              strokeLinecap="round"
+              strokeLinejoin="round"
+            />
+          </svg>
+        ) : (
+          <svg
+            xmlns="http://www.w3.org/2000/svg"
+            width={searchIconSize}
+            height={searchIconSize}
+            viewBox="0 0 21 21"
+            fill="none"
+            aria-hidden
+          >
+            <path
+              d="M19.75 19.75L15.1583 15.1583M17.6389 9.19444C17.6389 13.8582 13.8582 17.6389 9.19444 17.6389C4.53071 17.6389 0.75 13.8582 0.75 9.19444C0.75 4.53071 4.53071 0.75 9.19444 0.75C13.8582 0.75 17.6389 4.53071 17.6389 9.19444Z"
+              stroke="#1E1E1E"
+              strokeWidth="1.5"
+              strokeLinecap="round"
+              strokeLinejoin="round"
+            />
+          </svg>
+        )}
       </button>
       <button
         type="button"
@@ -241,28 +275,34 @@ export function MobileSiteNavActions({
           setSearchOpen(false);
           setMenuOpen(true);
         }}
-        className={`pointer-events-auto absolute z-[100] flex items-center justify-center ${
-          isTablet ? "h-[21px] w-[31px]" : "h-[19px] w-[28px]"
-        }`}
+        className="pointer-events-auto absolute z-[100] flex items-center justify-center"
         style={{
           top: menuIconTop,
-          right: isTablet ? TABLET_MENU_RIGHT : 11,
+          right: menuRight,
+          width: menuSize.width,
+          height: menuSize.height,
           visibility: searchOpen ? "hidden" : "visible",
           pointerEvents: searchOpen ? "none" : "auto",
         }}
       >
         <svg
           xmlns="http://www.w3.org/2000/svg"
-          width={isTablet ? 31 : 28}
-          height={isTablet ? 21 : 19}
-          viewBox="0 0 25 17"
+          width={menuSize.width}
+          height={menuSize.height}
+          viewBox={large ? `0 0 ${menuSize.width} ${menuSize.height}` : "0 0 25 17"}
           fill="none"
           aria-hidden
         >
           <path
-            d="M23.75 5.75H0.75M23.75 0.75H0.75M23.75 10.75H0.75M23.75 15.75H0.75"
+            d={
+              large
+                ? isTablet
+                  ? "M32 8H1M32 1H1M32 15H1M32 22H1"
+                  : "M29 7.33333H1M29 1H1M29 13.6667H1M29 20H1"
+                : "M23.75 5.75H0.75M23.75 0.75H0.75M23.75 10.75H0.75M23.75 15.75H0.75"
+            }
             stroke="var(--Black, #000)"
-            strokeWidth={isTablet ? 2 : 1.5}
+            strokeWidth={large || isTablet ? 2 : 1.5}
             strokeLinecap="round"
             strokeLinejoin="round"
           />

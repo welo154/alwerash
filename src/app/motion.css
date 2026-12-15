@@ -22,6 +22,7 @@
  *   .motion-drawer      full-screen drawer that slides from the inline start
  *   .motion-skeleton    loading placeholder with a shimmer
  *   .motion-field       input box with an animated focus ring and error nudge
+ *   .library-tag-marquee  endless sideways drift of a tag row
  */
 
 :root {
@@ -325,6 +326,23 @@ html[lang="ar"],
 @media (prefers-reduced-motion: no-preference) {
   .motion-field:has([aria-invalid="true"]) {
     animation: motion-shake var(--duration-slow) var(--ease-out);
+  }
+}
+
+/* ── Tag marquee (library home) ───────────────────────────────────────────────
+ * The track holds three copies of a row; --marquee-shift moves it by one copy. */
+@media (prefers-reduced-motion: no-preference) {
+  .library-tag-marquee__track {
+    animation: library-tag-marquee linear infinite;
+  }
+  .library-tag-marquee:hover .library-tag-marquee__track,
+  .library-tag-marquee:focus-within .library-tag-marquee__track {
+    animation-play-state: paused;
+  }
+}
+@keyframes library-tag-marquee {
+  to {
+    transform: translate3d(var(--marquee-shift), 0, 0);
   }
 }
 

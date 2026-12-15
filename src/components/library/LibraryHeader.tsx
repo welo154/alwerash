@@ -1,108 +1,129 @@
 "use client";
 
-import Image from "next/image";
+import { useEffect, useState } from "react";
 import Link from "next/link";
 import { useSession } from "next-auth/react";
 import { LibrarySearchForm } from "./LibrarySearchForm";
-import { MobileSiteNavBar } from "@/components/layout/MobileSiteNavBar";
-
-const pangeaFont =
-  '"FwTRIAL Pangea VAR", var(--font-dm-sans), ui-sans-serif, system-ui, sans-serif';
+import { MobileSiteNavActions } from "@/components/layout/MobileSiteNavBar";
+import { useArabicLayout } from "@/components/providers/LocaleProvider";
+import { pangeaFontFamily } from "@/lib/fonts/pangea";
 
 const navLinkClass =
-  "whitespace-nowrap text-[18px] font-[400] not-italic leading-normal text-black hover:opacity-80";
+  "absolute top-[64px] whitespace-nowrap text-[18px] font-normal leading-normal text-black hover:opacity-80";
 
-function CategoriesDropdownArrow() {
+function CompactLibraryHeader() {
+  const arabic = useArabicLayout();
+  const [isTablet, setIsTablet] = useState(false);
+
+  useEffect(() => {
+    const query = window.matchMedia("(min-width: 744px)");
+    const update = () => setIsTablet(query.matches);
+    update();
+    query.addEventListener("change", update);
+    return () => query.removeEventListener("change", update);
+  }, []);
+
   return (
-    <svg
-      xmlns="http://www.w3.org/2000/svg"
-      viewBox="0 0 20 20"
-      fill="none"
-      className="h-4 w-4 shrink-0"
-      aria-hidden
+    <header
+      className="relative z-30 lg:hidden"
+      style={{ fontFamily: pangeaFontFamily }}
+      aria-label="Library header"
     >
-      <path
-        d="M5 7.5L10 12.5L15 7.5"
-        stroke="currentColor"
-        strokeWidth="1.8"
-        strokeLinecap="round"
-        strokeLinejoin="round"
-      />
-    </svg>
+      <div className="relative mx-auto h-[87px] w-full max-w-[393px] min-[744px]:h-[128px] min-[744px]:max-w-[744px]">
+        <Link href="/library" className="absolute inset-y-0 left-0 w-[180px]" aria-label="Library">
+          <img
+            src="/brand/alwerash-logo-hero.png"
+            alt="alwerash."
+            width={108}
+            height={47.5}
+            className="absolute top-[8.84px] left-[15.14px] h-[47.52px] w-[107.96px] max-w-none min-[744px]:top-[10.27px] min-[744px]:left-[24.64px] min-[744px]:h-[64.8px] min-[744px]:w-[147.3px]"
+          />
+          <span
+            className={`absolute leading-[1.2] font-normal whitespace-nowrap text-black ${
+              arabic
+                ? "top-[41.5px] left-[21px] text-[28px] min-[744px]:top-[56.5px] min-[744px]:left-[32px] min-[744px]:text-[37px]"
+                : "top-[45px] left-[21.5px] text-[24px] min-[744px]:top-[59.3px] min-[744px]:left-[32px] min-[744px]:text-[35px]"
+            }`}
+          >
+            {arabic ? (isTablet ? "المكتبـــــة" : "المكتبــــة") : "LIBRARY"}
+          </span>
+        </Link>
+        <div className="absolute inset-x-0 top-[20px] h-[47px] min-[744px]:top-[28px] min-[744px]:h-[66px]">
+          {isTablet ? (
+            <MobileSiteNavActions variant="tablet" tabletSearch="site" largeIcons />
+          ) : (
+            <MobileSiteNavActions outlinedSearch largeIcons />
+          )}
+        </div>
+      </div>
+    </header>
   );
 }
 
-export function LibraryHeader({ compactBottom = false }: { compactBottom?: boolean }) {
+function DesktopLibraryHeader() {
   const { data: session } = useSession();
+  const arabic = useArabicLayout();
   const homeHref = session?.user ? "/home" : "/";
 
   return (
+    <header
+      className="pointer-events-none relative z-50 hidden h-[150px] w-full lg:block [&>*]:pointer-events-auto"
+      style={{ fontFamily: pangeaFontFamily }}
+      aria-label="Library header"
+    >
+      <nav aria-label="Library navigation">
+        <Link href={homeHref} className={`${navLinkClass} left-[226px]`}>
+          {arabic ? "الرئيسية" : "Home"}
+        </Link>
+        <Link
+          href="/library/categories"
+          className={`${navLinkClass} ${arabic ? "left-[337px] w-[70px]" : "left-[314px] w-[111px]"} h-[23px]`}
+        >
+          {arabic ? "الفئات" : "Categories"}
+          <img
+            src="/events/icon-nav-chevron.svg"
+            alt=""
+            width={18.5}
+            height={9.5}
+            className={`absolute top-[9.1px] ${arabic ? "left-[50.2px]" : "left-[92.2px]"}`}
+          />
+        </Link>
+        <Link href="/events" className={`${navLinkClass} left-[464px]`}>
+          {arabic ? "الفعاليات" : "Events"}
+        </Link>
+      </nav>
+
+      <Link
+        href="/library"
+        aria-label="Go to library home"
+        className="absolute top-[5px] left-[596px] h-[96.7px] w-[220px]"
+      >
+        <img
+          src="/brand/alwerash-logo-hero.png"
+          alt="alwerash."
+          width={220}
+          height={96.7}
+          className="h-full w-full max-w-none"
+        />
+      </Link>
+      <p
+        className={`absolute top-[75.87px] leading-[1.2] font-normal whitespace-nowrap text-black ${
+          arabic ? "left-[608px] w-[186px] text-right text-[52px]" : "left-[611px] text-[48px]"
+        }`}
+      >
+        {arabic ? "المكتبـــــة" : "LIBRARY"}
+      </p>
+
+      <LibrarySearchForm className="absolute top-[58.4px] left-[875px]" />
+    </header>
+  );
+}
+
+export function LibraryHeader() {
+  return (
     <>
-      <header
-        className={`relative z-50 w-full bg-white pt-[37px] min-[744px]:pt-[7px] lg:hidden ${
-          compactBottom ? "pb-0" : "pb-6"
-        }`}
-        aria-label="Library header"
-      >
-        <MobileSiteNavBar homeHref={homeHref} />
-      </header>
-
-      <header
-        className={`relative z-50 hidden w-full bg-white pt-[10px] lg:block ${
-          compactBottom ? "pb-0" : "pb-8"
-        }`}
-        aria-label="Library header"
-        style={{ fontFamily: pangeaFont }}
-      >
-        <div className="flex min-w-0 items-center">
-          <nav
-            className="ml-[226px] flex shrink-0 items-center gap-[40px]"
-            aria-label="Library navigation"
-          >
-            <Link
-              id="library-nav-home"
-              href={homeHref}
-              className={`relative z-10 ${navLinkClass}`}
-            >
-              Home
-            </Link>
-
-            <Link
-              href="/library/categories"
-              className={`inline-flex items-center gap-1 ${navLinkClass}`}
-            >
-              Categories
-              <CategoriesDropdownArrow />
-            </Link>
-
-            <Link href="/events" className={navLinkClass}>
-              Events
-            </Link>
-          </nav>
-
-          <div className="ml-[80px] flex min-w-0 items-center gap-[60px]">
-            <div className="flex w-[220px] shrink-0 flex-col items-center justify-center">
-              <Link href="/library" aria-label="Go to library home">
-                <Image
-                  src="/brand/alwerash-logo.png"
-                  alt="Alwerash"
-                  width={220}
-                  height={96}
-                  className="h-[96px] w-[220px] object-contain"
-                  style={{ aspectRatio: "55 / 24" }}
-                  unoptimized
-                  priority
-                />
-              </Link>
-              <h1 className="-mt-6 w-full text-center text-[48px] font-normal not-italic leading-[120%] text-black">
-                LIBRARY
-              </h1>
-            </div>
-
-            <LibrarySearchForm />
-          </div>
-        </div>
-      </header>
+      <CompactLibraryHeader />
+      <DesktopLibraryHeader />
     </>
   );
 }

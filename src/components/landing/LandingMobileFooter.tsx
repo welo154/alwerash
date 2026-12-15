@@ -213,14 +213,14 @@ export function LandingMobileFooter({
         </div>
 
         <div className="flex shrink-0 items-center" dir="ltr">
-          <div className="flex items-center gap-[3px] min-[744px]:gap-[4px]">
+          <div className="flex items-center gap-[8px] min-[744px]:gap-[10px]">
             {MOBILE_FOOTER_SOCIALS.map((item) => (
               <a
                 key={item.label}
                 href={item.href}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="flex shrink-0 items-center justify-center transition-opacity hover:opacity-70"
+                className="flex size-[27px] shrink-0 items-center justify-center transition-opacity hover:opacity-70 min-[744px]:size-[31px]"
                 aria-label={item.label}
               >
                 <Image
@@ -228,7 +228,7 @@ export function LandingMobileFooter({
                   alt=""
                   width={30}
                   height={31}
-                  className="block h-[27px] w-[25px] object-contain min-[744px]:h-[31px] min-[744px]:w-[30px]"
+                  className="block size-full object-contain"
                   unoptimized
                 />
               </a>

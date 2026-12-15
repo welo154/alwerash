@@ -1,0 +1,7 @@
+<svg preserveAspectRatio="none" overflow="visible" style="display: block;" width="50.3" height="50.3" viewBox="0 0 50.3 50.3" fill="none" xmlns="http://www.w3.org/2000/svg">
+<g id="Icon">
+<path d="M25.15 50.15C38.9571 50.15 50.15 38.9571 50.15 25.15C50.15 11.3429 38.9571 0.15 25.15 0.15C11.3429 0.15 0.15 11.3429 0.15 25.15C0.15 38.9571 11.3429 50.15 25.15 50.15Z" fill="white"/>
+<path d="M25.15 35.15L30.15 30.15L35.15 25.15L25.15 15.15" fill="white"/>
+<path d="M25.15 15.15L35.15 25.15L30.15 30.15L25.15 35.15M35.15 25.15L15.15 25.15M50.15 25.15C50.15 38.9571 38.9571 50.15 25.15 50.15C11.3429 50.15 0.15 38.9571 0.15 25.15C0.15 11.3429 11.3429 0.15 25.15 0.15C38.9571 0.15 50.15 11.3429 50.15 25.15Z" stroke-width="0.3" stroke-linecap="round" stroke-linejoin="round" stroke="black"/>
+</g>
+</svg>

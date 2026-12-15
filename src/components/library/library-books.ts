@@ -4,17 +4,20 @@ export type LibraryBook = {
   priceLabel: string;
   imageSrc: string;
   imageAlt: string;
-  /** Optional larger cover used on the book detail page only. */
+  /** Raw cover art for the book detail page; drawn with its own spine lines. */
   detailImageSrc?: string;
   categorySlug: string;
   author: string;
   /** Full title shown on the book detail page. */
   detailTitle?: string;
+  detailTitleAr?: string;
   /** Comma-separated author names for the detail page. */
   authors?: string;
+  authorsAr?: string;
   description: string;
   /** Detail page “About this book” blurb. */
   aboutExcerpt?: string;
+  aboutExcerptAr?: string;
   pages?: number;
   language?: string;
   publishedYear?: number;
@@ -68,20 +71,25 @@ export const LIBRARY_BOOKS: LibraryBook[] = [
     title: "Editing by Design",
     priceLabel: "Free",
     imageSrc: "/library/grid-books/book-editing-by-design.png",
-    detailImageSrc: "/library/books/book-editing-by-design-detail.png",
+    detailImageSrc: "/library/books/editing-by-design-detail-cover.png",
     imageAlt: "Editing by Design by Jan V. White",
     categorySlug: "articles-section",
     author: "Jan V. White",
     detailTitle:
       "Editing by Design: The Classic Guide to Word-And-Picture Communication for Art Directors, Editors, Designers, and Students",
+    detailTitleAr:
+      "التحرير بواسطة التصميم: الدليل الكلاسيكي للتواصل بين الكلمات والصور لمديري الفن والمحررين والمصممين والطلاب",
     authors: "Jan V. White, Alex W. White",
+    authorsAr: "جان ف. وايت، أليكس و. وايت",
     description:
       "A classic guide to editorial design and visual storytelling for magazines, books, and publications — focused on clarity, rhythm, and reader experience.",
     aboutExcerpt:
       "Revised with the careful attention of widely respected author and professor of graphic design Alex W. White, Editing by Design, Fourth Edition, describes how both word people and design people have the same task: to reveal the true core of each mess",
+    aboutExcerptAr:
+      "تمت مراجعة الكتاب بعناية من قبل المؤلف المحترم أليكس و. وايت، أستاذ التصميم الجرافيكي، حيث يصف \"التحرير بواسطة التصميم، الطبعة الرابعة\" كيف أن كل من الأشخاص الذين يعملون بالكلمات والمصممين لديهم نفس المهمة: كشف الجوهر الحقيقي لكل فوضى.",
     pages: 232,
     language: "English",
-    publishedYear: 1990,
+    publishedYear: 2003,
   },
   {
     id: "interior-design-handbook",

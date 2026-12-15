@@ -2,9 +2,8 @@
 
 import { usePathname, useSearchParams } from "next/navigation";
 import { Suspense } from "react";
-
-const pangeaFont =
-  '"FwTRIAL Pangea VAR", var(--font-dm-sans), ui-sans-serif, system-ui, sans-serif';
+import { useArabicLayout } from "@/components/providers/LocaleProvider";
+import { pangeaFontFamily } from "@/lib/fonts/pangea";
 
 function SearchActionIcon() {
   return (
@@ -14,7 +13,7 @@ function SearchActionIcon() {
       height="41"
       viewBox="0 0 41 41"
       fill="none"
-      className="h-10 w-10 shrink-0"
+      className="size-[41px] shrink-0"
       aria-hidden
     >
       <path
@@ -28,36 +27,38 @@ function SearchActionIcon() {
   );
 }
 
-function LibrarySearchFormInner() {
+function LibrarySearchFormInner({ className }: { className?: string }) {
   const pathname = usePathname();
   const searchParams = useSearchParams();
+  const arabic = useArabicLayout();
   const defaultQuery =
     pathname === "/library/search" ? (searchParams.get("q") ?? "") : "";
+  const label = arabic ? "ابحث عن المواد" : "Search for material";
 
   return (
     <form
       action="/library/search"
       method="get"
-      className="flex shrink-0 items-center gap-[15px]"
+      className={`flex shrink-0 items-start gap-[14.5px] ${className ?? ""}`}
     >
       <label className="sr-only" htmlFor="library-search">
-        Search for material
+        {label}
       </label>
-      <div className="flex h-10 w-[350px] items-center justify-center gap-[10px] rounded-lg border border-black bg-white px-3">
+      <div className="mt-[0.5px] flex h-[40.3px] w-[350px] items-center rounded-[25px] border border-black bg-white px-[12px]">
         <input
           id="library-search"
           name="q"
           type="search"
           defaultValue={defaultQuery}
-          placeholder="Search for material"
-          className="min-w-0 flex-1 border-0 bg-transparent text-[18px] font-normal leading-[19.6px] text-black outline-none placeholder:text-[#73726C]"
-          style={{ fontFamily: pangeaFont }}
+          placeholder={label}
+          className="min-w-0 flex-1 border-0 bg-transparent text-[18px] leading-[19.6px] font-normal text-black outline-none placeholder:text-[#73726C]"
+          style={{ fontFamily: pangeaFontFamily }}
         />
       </div>
       <button
         type="submit"
-        className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full hover:bg-black/5"
-        aria-label="Search"
+        className="flex size-[41px] shrink-0 items-center justify-center rounded-full hover:bg-black/5"
+        aria-label={arabic ? "بحث" : "Search"}
       >
         <SearchActionIcon />
       </button>
@@ -65,10 +66,10 @@ function LibrarySearchFormInner() {
   );
 }
 
-export function LibrarySearchForm() {
+export function LibrarySearchForm({ className }: { className?: string }) {
   return (
     <Suspense fallback={null}>
-      <LibrarySearchFormInner />
+      <LibrarySearchFormInner className={className} />
     </Suspense>
   );
 }
