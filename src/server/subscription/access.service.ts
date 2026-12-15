@@ -5,27 +5,28 @@
  */
 import { prisma } from "@/server/db/prisma";
 
+/**
+ * One round trip. This runs on every paid lesson request, playback token, and
+ * progress save, and production gives each server instance a single database
+ * connection, so two parallel queries would simply run one after the other.
+ */
 export async function hasActiveSubscription(userId: string): Promise<boolean> {
   const now = new Date();
-
-  // Run both checks in parallel so we only wait for the slower of the two
-  const [activeSub, activeEntitlement] = await Promise.all([
-    prisma.subscription.findFirst({
-      where: {
-        userId,
-        status: "ACTIVE",
-        currentPeriodEnd: { gt: now },
-      },
-    }),
-    prisma.entitlement.findFirst({
-      where: {
-        userId,
-        product: "ALL_ACCESS",
-        status: "ACTIVE",
-        OR: [{ expiresAt: null }, { expiresAt: { gt: now } }],
-      },
-    }),
-  ]);
-
-  return Boolean(activeSub ?? activeEntitlement);
+  const rows = await prisma.$queryRaw<{ active: boolean }[]>`
+    SELECT (
+      EXISTS (
+        SELECT 1 FROM "entitlements"
+        WHERE "user_id" = ${userId}
+          AND "product" = 'ALL_ACCESS'
+          AND "status" = 'ACTIVE'
+          AND ("expires_at" IS NULL OR "expires_at" > ${now}::timestamp)
+      )
+      OR EXISTS (
+        SELECT 1 FROM "subscriptions"
+        WHERE "user_id" = ${userId}
+          AND "status" = 'ACTIVE'
+          AND "current_period_end" > ${now}::timestamp
+      )
+    ) AS active`;
+  return rows[0]?.active === true;
 }

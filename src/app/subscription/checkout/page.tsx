@@ -5,7 +5,6 @@ import { requirePageSession } from "@/server/auth/live-session";
 import { clearPostAuthNext } from "@/server/auth/post-auth-next";
 import { getSubscriptionPlan, isSubscriptionPlanId } from "@/lib/subscription-plans";
 import { subscriptionCheckoutPath } from "@/lib/subscription-routes";
-import { CHECKOUT_PROVIDERS, isCheckoutProviderKey } from "@/server/subscription/checkout-attempt";
 import { requestCheckout } from "./actions";
 import { isPolarConfigured } from "@/server/payments/polar";
 import { RATE_LIMITED_MESSAGE } from "@/server/security/rate-limit";
@@ -32,9 +31,6 @@ export default async function CheckoutPlaceholderPage({
   await requirePageSession(subscriptionCheckoutPath(plan.id));
   await clearPostAuthNext();
 
-  const saved = one(params.saved) === "1";
-  const providerKey = one(params.provider);
-  const chosen = isCheckoutProviderKey(providerKey) ? CHECKOUT_PROVIDERS[providerKey] : null;
   const rateLimited = one(params.error) === "rate_limited";
   const unavailable = one(params.error) === "unavailable";
   const polarReady = isPolarConfigured();
@@ -55,15 +51,13 @@ export default async function CheckoutPlaceholderPage({
           Checkout
         </h1>
         <p className="m-0 mt-4 text-center" style={{ fontFamily: pangeaFontFamily, fontSize: 18, lineHeight: "140%" }}>
-          {plan.name} · {plan.price} EGP or {plan.priceUsd} USD · 1 year
+          {plan.name} · {plan.priceUsd} USD · 1 year
         </p>
         <p
           className="m-0 mt-4 text-center"
           style={{ fontFamily: pangeaFontFamily, fontSize: 16, lineHeight: "140%", opacity: 0.75 }}
         >
-          Pay in US dollars by card through Polar; your access starts as soon as the payment
-          clears. Paymob for Egyptian pounds is not connected yet, so that option only saves your
-          choice.
+          Pay securely by card through Polar. Your membership starts as soon as the payment clears.
         </p>
 
         {rateLimited ? (
@@ -74,31 +68,31 @@ export default async function CheckoutPlaceholderPage({
 
         {unavailable ? (
           <p role="alert" className="m-0 mt-6 text-center" style={{ fontFamily: pangeaFontFamily, fontSize: 16 }}>
-            Card checkout is not available right now. Please try again in a few minutes.
+            Card checkout could not start. Please try again in a few minutes.
           </p>
         ) : null}
 
-        {saved && chosen ? (
-          <p role="status" className="m-0 mt-8 text-center" style={{ fontFamily: pangeaFontFamily, fontSize: 18, lineHeight: "140%" }}>
-            Saved. {chosen.label} ({chosen.currency}) is not taking payments yet. We will use this
-            choice when checkout opens.
-          </p>
-        ) : (
-          <div className="mt-8 flex flex-col items-center gap-4">
-            {polarReady ? (
-              <form action={requestCheckout}>
-                <input type="hidden" name="planId" value={plan.id} />
-                <input type="hidden" name="provider" value="polar" />
-                <PlaceholderButton primary>Pay by card · {plan.priceUsd} USD</PlaceholderButton>
-              </form>
-            ) : null}
+        <div className="mt-8 flex flex-col items-center gap-4">
+          {polarReady ? (
             <form action={requestCheckout}>
               <input type="hidden" name="planId" value={plan.id} />
-              <input type="hidden" name="provider" value="paymob" />
-              <PlaceholderButton>Continue with Paymob · {plan.price} EGP</PlaceholderButton>
+              <input type="hidden" name="provider" value="polar" />
+              <CheckoutButton primary>Pay by card · {plan.priceUsd} USD</CheckoutButton>
             </form>
-          </div>
-        )}
+          ) : (
+            <p
+              role="status"
+              className="m-0 max-w-[420px] text-center"
+              style={{ fontFamily: pangeaFontFamily, fontSize: 16, lineHeight: "140%" }}
+            >
+              Polar is not configured yet. Add{" "}
+              <span style={{ fontWeight: 600 }}>POLAR_ACCESS_TOKEN</span>,{" "}
+              <span style={{ fontWeight: 600 }}>POLAR_PRODUCT_ID</span>, and{" "}
+              <span style={{ fontWeight: 600 }}>POLAR_WEBHOOK_SECRET</span> to your environment,
+              then restart the server.
+            </p>
+          )}
+        </div>
 
         <p className="m-0 mt-8 text-center">
           <Link href="/subscription" className="text-black underline" style={{ fontFamily: pangeaFontFamily, fontSize: 16 }}>
@@ -110,7 +104,7 @@ export default async function CheckoutPlaceholderPage({
   );
 }
 
-function PlaceholderButton({ children, primary = false }: { children: React.ReactNode; primary?: boolean }) {
+function CheckoutButton({ children, primary = false }: { children: React.ReactNode; primary?: boolean }) {
   return (
     <button
       type="submit"

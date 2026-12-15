@@ -12,6 +12,10 @@ export const metadata: Metadata = {
   description: "Learn from creative experts. Our mentors are industry leaders excited to share their tools, techniques, and professional journeys with you.",
 };
 
+// Admin edits already refresh this page. The timer covers the case where the page
+// was built while the database was unreachable and rendered an empty list.
+export const revalidate = 60;
+
 export default async function MentorsPage() {
   const mentors = await publicListMentors();
 

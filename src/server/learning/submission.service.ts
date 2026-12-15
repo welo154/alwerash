@@ -1,8 +1,11 @@
-import { SubmissionStatus } from "@prisma/client";
+import { Prisma, SubmissionStatus } from "@prisma/client";
 import { z } from "zod";
 import { prisma } from "@/server/db/prisma";
 import { AppError } from "@/server/lib/errors";
 import { getMentorIdForUser } from "@/server/auth/mentor-context";
+
+/** Uploads per submission. Each file may be 10MB, so this also bounds storage per learner. */
+export const MAX_FILES_PER_SUBMISSION = 10;
 
 export const UpsertSubmissionSchema = z.object({
   textAnswer: z.string().max(50_000).optional(),
@@ -107,14 +110,30 @@ export async function upsertSubmissionDraft(
     });
   }
 
-  return prisma.submission.create({
-    data: {
-      assignmentId,
-      userId,
-      ...payload,
-    },
-    include: { files: true },
-  });
+  try {
+    return await prisma.submission.create({
+      data: {
+        assignmentId,
+        userId,
+        ...payload,
+      },
+      include: { files: true },
+    });
+  } catch (error) {
+    // Two saves at once (a double click, two tabs): the unique index on
+    // (assignment, learner) rejects the second insert, so update the row that won.
+    if (!(error instanceof Prisma.PrismaClientKnownRequestError) || error.code !== "P2002") throw error;
+    const raced = await prisma.submission.findFirst({
+      where: { assignmentId, userId },
+      select: { id: true },
+    });
+    if (!raced) throw error;
+    return prisma.submission.update({
+      where: { id: raced.id },
+      data: payload,
+      include: { files: true },
+    });
+  }
 }
 
 export async function submitSubmission(assignmentId: string, userId: string) {
@@ -297,11 +316,18 @@ export async function addSubmissionFile(
 ) {
   const submission = await prisma.submission.findFirst({
     where: { id: submissionId, userId },
-    select: { id: true, status: true },
+    select: { id: true, status: true, _count: { select: { files: true } } },
   });
   if (!submission) throw new AppError("NOT_FOUND", 404, "Submission not found");
   if (submission.status !== SubmissionStatus.DRAFT && submission.status !== SubmissionStatus.NEEDS_CHANGES) {
     throw new AppError("BAD_REQUEST", 400, "Cannot add files to a submitted assignment");
+  }
+  if (submission._count.files >= MAX_FILES_PER_SUBMISSION) {
+    throw new AppError(
+      "BAD_REQUEST",
+      400,
+      `A submission can have at most ${MAX_FILES_PER_SUBMISSION} files`
+    );
   }
 
   return prisma.submissionFile.create({

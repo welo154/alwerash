@@ -1077,8 +1077,18 @@ const getCachedMentorDirectory = unstable_cache(
   CATALOG_CACHE
 );
 
+/**
+ * Returns an empty list when the database cannot be reached, like the other
+ * catalog reads. The page is prerendered during `next build`, and an uncaught
+ * error there failed the whole deployment whenever the database was unavailable.
+ */
 export async function publicListMentors() {
-  return getCachedMentorDirectory();
+  try {
+    return await getCachedMentorDirectory();
+  } catch (e) {
+    logCatalogError("publicListMentors", e);
+    return [];
+  }
 }
 
 export type { LandingMostsMentorCardDto };

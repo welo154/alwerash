@@ -1,10 +1,11 @@
 /**
  * Week 4 — Progress tracking: save position, compute completion (90% or last 30s), course %.
  */
+import { randomUUID } from "crypto";
 import { prisma } from "@/server/db/prisma";
 import {
-  bumpAggregatesForWatchDelta,
   MAX_WATCH_DELTA_PER_PATCH,
+  utcCalendarDate,
 } from "@/server/home/learning-activity.service";
 
 const COMPLETION_THRESHOLD_PERCENT = 0.9;
@@ -52,97 +53,118 @@ export async function getLessonProgress(
   };
 }
 
-export type SaveLessonProgressOptions = {
+export type SaveLessonProgressInput = {
+  userId: string;
+  lessonId: string;
+  /** From the lesson-access grant, so the save does not look the lesson up again. */
+  courseId: string;
+  positionSeconds: number;
+  durationSeconds?: number;
   /** Cumulative seconds watched for this lesson (monotonic client estimate, capped by duration). */
   watchedSecondsTotal?: number;
 };
 
+type SavedProgressRow = {
+  lessonId: string;
+  lastPositionSeconds: number;
+  watchSeconds: number;
+  completedAt: Date | null;
+};
+
 /**
- * Save position and optionally mark completed when threshold is met (90% or last 30s).
- * Optionally credits watch time (bounded per request) into daily aggregates.
+ * Save position, mark completed when the threshold is met (90% or last 30s), and
+ * credit watch time (bounded per request) into the daily aggregates.
+ *
+ * This is the busiest write in the app: every playing video calls it on a timer.
+ * It is one SQL statement, so it costs one round trip and holds a connection for
+ * a single query. The earlier version opened an interactive transaction (begin,
+ * read, three upserts, commit), which pinned a pooled connection across six
+ * round trips per heartbeat.
+ *
+ * `completed_at` keeps the first completion time; watching a finished lesson
+ * again does not move the date.
  */
 export async function saveLessonProgress(
-  userId: string,
-  lessonId: string,
-  positionSeconds: number,
-  durationSeconds?: number,
-  options?: SaveLessonProgressOptions
+  input: SaveLessonProgressInput
 ): Promise<LessonProgressRecord> {
+  const { userId, lessonId, courseId } = input;
   const now = new Date();
+  const day = utcCalendarDate(now);
 
-  const lesson = await prisma.lesson.findUnique({
-    where: { id: lessonId },
-    select: { module: { select: { courseId: true } } },
-  });
-  const courseId = lesson?.module?.courseId ?? null;
+  const position = Math.round(Math.max(0, input.positionSeconds));
+  const duration =
+    input.durationSeconds !== undefined ? Math.round(Math.max(0, input.durationSeconds)) : undefined;
+  const completed = duration !== undefined && shouldMarkCompleted(position, duration);
 
-  return prisma.$transaction(async (tx) => {
-    const existing = await tx.lessonProgress.findUnique({
-      where: { userId_lessonId: { userId, lessonId } },
-      select: { watchSeconds: true },
-    });
-    const prevWatch = existing?.watchSeconds ?? 0;
+  const creditsWatchTime = typeof input.watchedSecondsTotal === "number";
+  let watched = creditsWatchTime ? Math.round(Math.max(0, input.watchedSecondsTotal!)) : 0;
+  if (duration !== undefined && duration > 0) watched = Math.min(watched, duration);
 
-    const position = Math.round(Math.max(0, positionSeconds));
-    const duration =
-      durationSeconds !== undefined
-        ? Math.round(Math.max(0, durationSeconds))
-        : undefined;
-    const completed =
-      duration !== undefined && shouldMarkCompleted(position, duration);
+  const rows = await prisma.$queryRaw<SavedProgressRow[]>`
+    WITH previous AS (
+      SELECT COALESCE(
+        (SELECT "watch_seconds" FROM "lesson_progress"
+          WHERE "user_id" = ${userId} AND "lesson_id" = ${lessonId}),
+        0
+      ) AS watch_seconds
+    ),
+    credit AS (
+      SELECT
+        previous.watch_seconds AS previous_watch,
+        CASE
+          WHEN ${creditsWatchTime}::boolean
+            THEN LEAST(${MAX_WATCH_DELTA_PER_PATCH}::int, GREATEST(0, ${watched}::int - previous.watch_seconds))
+          ELSE 0
+        END AS delta
+      FROM previous
+    ),
+    saved AS (
+      INSERT INTO "lesson_progress"
+        ("user_id", "lesson_id", "last_position_seconds", "watch_seconds", "completed_at", "updated_at")
+      SELECT
+        ${userId}, ${lessonId}, ${position}::int, credit.previous_watch + credit.delta,
+        CASE WHEN ${completed}::boolean THEN ${now}::timestamp END, ${now}::timestamp
+      FROM credit
+      ON CONFLICT ("user_id", "lesson_id") DO UPDATE SET
+        "last_position_seconds" = EXCLUDED."last_position_seconds",
+        "watch_seconds" = GREATEST("lesson_progress"."watch_seconds", EXCLUDED."watch_seconds"),
+        "completed_at" = COALESCE("lesson_progress"."completed_at", EXCLUDED."completed_at"),
+        "updated_at" = EXCLUDED."updated_at"
+      RETURNING "lesson_id", "last_position_seconds", "watch_seconds", "completed_at"
+    ),
+    day_total AS (
+      INSERT INTO "user_learning_days"
+        ("id", "user_id", "day", "watch_seconds_total", "created_at", "updated_at")
+      SELECT ${randomUUID()}, ${userId}, ${day}::date, credit.delta, ${now}::timestamp, ${now}::timestamp
+      FROM credit WHERE credit.delta > 0
+      ON CONFLICT ("user_id", "day") DO UPDATE SET
+        "watch_seconds_total" = "user_learning_days"."watch_seconds_total" + EXCLUDED."watch_seconds_total",
+        "updated_at" = EXCLUDED."updated_at"
+    ),
+    course_day_total AS (
+      INSERT INTO "user_course_learning_days"
+        ("id", "user_id", "course_id", "day", "watch_seconds_total", "created_at", "updated_at")
+      SELECT ${randomUUID()}, ${userId}, ${courseId}, ${day}::date, credit.delta, ${now}::timestamp, ${now}::timestamp
+      FROM credit WHERE credit.delta > 0
+      ON CONFLICT ("user_id", "course_id", "day") DO UPDATE SET
+        "watch_seconds_total" = "user_course_learning_days"."watch_seconds_total" + EXCLUDED."watch_seconds_total",
+        "updated_at" = EXCLUDED."updated_at"
+    )
+    SELECT
+      "lesson_id" AS "lessonId",
+      "last_position_seconds" AS "lastPositionSeconds",
+      "watch_seconds" AS "watchSeconds",
+      "completed_at" AS "completedAt"
+    FROM saved`;
 
-    let delta = 0;
-    if (typeof options?.watchedSecondsTotal === "number") {
-      let capped = Math.round(Math.max(0, options.watchedSecondsTotal));
-      if (duration !== undefined && duration > 0) {
-        capped = Math.min(capped, duration);
-      }
-      delta = Math.min(
-        MAX_WATCH_DELTA_PER_PATCH,
-        Math.max(0, capped - prevWatch)
-      );
-    }
-
-    const newWatch = prevWatch + delta;
-
-    const updated = await tx.lessonProgress.upsert({
-      where: { userId_lessonId: { userId, lessonId } },
-      create: {
-        userId,
-        lessonId,
-        lastPositionSeconds: position,
-        watchSeconds: newWatch,
-        completedAt: completed ? now : null,
-      },
-      update: {
-        lastPositionSeconds: position,
-        watchSeconds: newWatch,
-        ...(completed ? { completedAt: now, updatedAt: now } : {}),
-      },
-      select: {
-        lessonId: true,
-        lastPositionSeconds: true,
-        completedAt: true,
-        watchSeconds: true,
-      },
-    });
-
-    if (delta > 0 && courseId) {
-      await bumpAggregatesForWatchDelta(tx, {
-        userId,
-        courseId,
-        dayUtc: now,
-        delta,
-      });
-    }
-
-    return {
-      lessonId: updated.lessonId,
-      lastPositionSeconds: updated.lastPositionSeconds,
-      completedAt: updated.completedAt,
-      watchSeconds: updated.watchSeconds,
-    };
-  });
+  const row = rows[0];
+  if (!row) throw new Error("Lesson progress was not saved");
+  return {
+    lessonId: row.lessonId,
+    lastPositionSeconds: Number(row.lastPositionSeconds),
+    watchSeconds: Number(row.watchSeconds),
+    completedAt: row.completedAt,
+  };
 }
 
 export type ModuleProgressRecord = {
