@@ -11,6 +11,7 @@ import { MotionProvider } from "@/components/motion/MotionProvider";
 import { MOTION_BOOT_SCRIPT } from "@/components/motion/motion-boot";
 import { pangeaVar } from "@/lib/fonts/pangea";
 import { getLocale } from "@/server/i18n";
+import { getSiteUrl } from "@/lib/site-url";
 import "./globals.css";
 
 const COPY = {
@@ -31,9 +32,10 @@ const COPY = {
 export async function generateMetadata(): Promise<Metadata> {
   const copy = COPY[await getLocale()];
   return {
+    metadataBase: new URL(getSiteUrl()),
     title: {
       default: "ALWERASH",
-      template: "ALWERASH",
+      template: "%s | ALWERASH",
     },
     description: copy.description,
     openGraph: {
@@ -41,7 +43,10 @@ export async function generateMetadata(): Promise<Metadata> {
       description: copy.ogDescription,
       type: "website",
       locale: copy.ogLocale,
+      images: ["/brand/og-default.png"],
     },
+    // Proves ownership to Google Search Console; the tag is left out when unset.
+    verification: { google: process.env.GOOGLE_SITE_VERIFICATION?.trim() || undefined },
   };
 }
 

@@ -1,6 +1,7 @@
 import { notFound } from "next/navigation";
 import type { Metadata } from "next";
 import { LibraryBookDetailView } from "@/components/library/LibraryBookDetailView";
+import { NOINDEX, pageMetadata } from "@/lib/seo";
 import { getLibraryBookById } from "@/components/library/library-books";
 
 export async function generateMetadata({
@@ -10,8 +11,13 @@ export async function generateMetadata({
 }): Promise<Metadata> {
   const { id } = await params;
   const book = getLibraryBookById(id);
-  if (!book) return { title: "Book not found" };
-  return { title: `${book.title} | Library` };
+  if (!book) return { title: "Book not found", robots: NOINDEX };
+  return pageMetadata({
+    title: `${book.title} (Book)`,
+    description: book.description,
+    path: `/library/books/${book.id}`,
+    image: book.imageSrc,
+  });
 }
 
 export default async function LibraryBookPage({

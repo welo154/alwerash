@@ -1,3 +1,6 @@
+import { JsonLd } from "@/components/seo/JsonLd";
+import { itemListJsonLd, pageMetadata } from "@/lib/seo";
+import { getSiteUrl } from "@/lib/site-url";
 import { Suspense } from "react";
 import {
   loadCoursePageCatalog,
@@ -59,6 +62,13 @@ function toAllCourseItems(courses: CourseForCard[]): LearnAllCourseItem[] {
 // itself is cached (unstable_cache, tag "public-catalog") for 60 seconds.
 export const dynamic = "force-dynamic";
 
+export const metadata = pageMetadata({
+  title: "Online Design Courses",
+  description:
+    "Browse every Alwerash course: graphic design, motion, UI/UX, illustration and design software, taught by working professionals.",
+  path: "/course",
+});
+
 export default async function LearnPage() {
   markPage("/course");
   let catalog: Awaited<ReturnType<typeof loadCoursePageCatalog>>;
@@ -95,6 +105,9 @@ export default async function LearnPage() {
 
   return (
     <LocaleMirror className="min-w-0 max-w-full overflow-x-visible bg-white pb-16 pt-[26px] font-sans lg:pt-[60px]">
+      {allCourseItems.length > 0 ? (
+        <JsonLd data={itemListJsonLd(getSiteUrl(), allCourseItems.map((c) => c.href))} />
+      ) : null}
       <div className="w-full min-w-0 ps-[70px] max-lg:ps-8 max-[743px]:ps-6">
         <main className="min-w-0 w-full overflow-x-visible">
           <div className="lg:hidden">

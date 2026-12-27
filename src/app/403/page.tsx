@@ -1,5 +1,8 @@
 // file: src/app/403/page.tsx
+import { NOINDEX } from "@/lib/seo";
 import Link from "next/link";
+
+export const metadata = { title: "No Access", robots: NOINDEX };
 
 export default function ForbiddenPage() {
   return (

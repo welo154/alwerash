@@ -1,8 +1,11 @@
+import { NOINDEX } from "@/lib/seo";
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { withNext } from "@/lib/safe-internal-path";
 import { readPostAuthNext, clearPostAuthNext } from "@/server/auth/post-auth-next";
 import { verifyToken } from "@/server/email/verification.service";
+
+export const metadata = { title: "Verify Email", robots: NOINDEX };
 
 export default async function VerifyEmailPage({
   searchParams,

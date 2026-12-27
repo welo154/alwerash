@@ -1,3 +1,5 @@
+import { cache } from "react";
+import type { Metadata } from "next";
 import localFont from "next/font/local";
 import Link from "next/link";
 import { notFound } from "next/navigation";
@@ -25,6 +27,9 @@ import {
 } from "@/server/content/public.service";
 import { hasActiveSubscription } from "@/server/subscription/access.service";
 import { AppError } from "@/server/lib/errors";
+import { JsonLd } from "@/components/seo/JsonLd";
+import { breadcrumbJsonLd, courseJsonLd, NOINDEX, pageMetadata } from "@/lib/seo";
+import { getSiteUrl } from "@/lib/site-url";
 import { CourseBreadcrumb } from "./CourseBreadcrumb";
 import { CourseSectionRule } from "./CourseSectionRule";
 import { DesktopLeftColumn } from "./DesktopLeftColumn";
@@ -40,6 +45,32 @@ const pangeaVar = localFont({
   weight: "100 900",
   style: "normal",
 });
+
+// Shared by the metadata and the page, so each request reads the course once.
+const loadCourse = cache(publicGetCourseById);
+
+function courseAboutText(course: { title: string; summary: string | null }): string {
+  return (
+    course.summary?.trim() ||
+    `Learn ${course.title} with step-by-step lessons designed to build practical skills from the ground up.`
+  );
+}
+
+export async function generateMetadata({ params }: { params: Promise<{ courseId: string }> }): Promise<Metadata> {
+  const { courseId } = await params;
+  try {
+    const course = await loadCourse(courseId);
+    return pageMetadata({
+      title: /course$/i.test(course.title.trim()) ? course.title.trim() : `${course.title.trim()} Course`,
+      description: courseAboutText(course),
+      path: publicCoursePath(course.id),
+      image: course.coverImage,
+    });
+  } catch (error) {
+    if (error instanceof AppError && error.code === "NOT_FOUND") return { title: "Course not found", robots: NOINDEX };
+    throw error;
+  }
+}
 
 export default async function PublicCoursePage({
   params,
@@ -59,7 +90,7 @@ export default async function PublicCoursePage({
 
   let course;
   try {
-    course = await publicGetCourseById(courseId);
+    course = await loadCourse(courseId);
   } catch (error) {
     if (error instanceof AppError && error.code === "NOT_FOUND") notFound();
     throw error;
@@ -73,9 +104,7 @@ export default async function PublicCoursePage({
   const durationLabel = formatCourseDurationLabel(course.totalDurationMinutes, lessonCount);
   const durationMinsLabel = durationLabel.replace(/(\d+)m\b/g, "$1mins");
   const ratingLabel = formatCourseRatingLabel(course.rating);
-  const aboutText =
-    course.summary?.trim() ||
-    `Learn ${course.title} with step-by-step lessons designed to build practical skills from the ground up.`;
+  const aboutText = courseAboutText(course);
   const requirementItems = courseRequirementItems(course.requirements);
 
   const isComingSoon = Boolean(course.comingSoon);
@@ -108,6 +137,21 @@ export default async function PublicCoursePage({
 
   return (
     <main className="mx-auto w-full max-w-[1440px] pb-[80px] max-[743px]:pt-[12px] max-lg:pb-0 min-[744px]:max-lg:pt-0 lg:pt-[28px]">
+      <JsonLd
+        data={courseJsonLd(getSiteUrl(), {
+          title: course.title,
+          description: aboutText,
+          path: publicCoursePath(course.id),
+          image: course.coverImage,
+        })}
+      />
+      <JsonLd
+        data={breadcrumbJsonLd(getSiteUrl(), [
+          { name: "Home", path: "/" },
+          { name: "Courses", path: "/course" },
+          { name: course.title, path: publicCoursePath(course.id) },
+        ])}
+      />
       <CourseBreadcrumb
         courseTitle={course.title}
         courseTitleAr={course.titleAr}

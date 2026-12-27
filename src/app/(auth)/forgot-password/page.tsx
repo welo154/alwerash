@@ -1,3 +1,4 @@
+import { NOINDEX } from "@/lib/seo";
 import { z } from "zod";
 import { AuthPageShell } from "@/components/auth/AuthPageShell";
 import { ForgotPasswordPanel } from "@/components/auth/AuthPasswordResetPanels";
@@ -6,6 +7,8 @@ import { RATE_LIMITED_MESSAGE, RATE_LIMITS, consumeRateLimit } from "@/server/se
 import { readRequestContext } from "@/server/security/request-context";
 
 const EmailSchema = z.string().email().transform((v) => v.toLowerCase().trim());
+
+export const metadata = { title: "Forgot Password", robots: NOINDEX };
 
 export default function ForgotPasswordPage() {
   async function action(formData: FormData): Promise<{ ok: true } | { ok: false; error: string }> {

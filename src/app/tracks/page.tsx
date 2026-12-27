@@ -1,9 +1,17 @@
 // file: src/app/tracks/page.tsx
+import { pageMetadata } from "@/lib/seo";
 import { publicListTracks } from "@/server/content/public.service";
 
 // Rendered per request so a deploy never bakes in an empty catalog; the data
 // itself is cached (unstable_cache, tag "public-catalog") for 60 seconds.
 export const dynamic = "force-dynamic";
+
+export const metadata = pageMetadata({
+  title: "Design Learning Tracks",
+  description:
+    "Follow a structured track in graphic design, motion, UI/UX and more, from the foundations to portfolio-ready projects.",
+  path: "/tracks",
+});
 
 export default async function TracksPage() {
   const tracks = await publicListTracks();
