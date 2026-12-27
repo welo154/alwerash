@@ -123,6 +123,7 @@ Next.js maps folders to URLs. `page.tsx` is the page, `layout.tsx` wraps its chi
 | `not-found.tsx` | 404 page |
 | `robots.ts` | `robots.txt`: allows public pages, blocks private areas |
 | `sitemap.ts` | `sitemap.xml`: static pages plus published tracks, courses and mentors (refreshed hourly) |
+| `src/lib/seo.ts` | Page titles, descriptions, canonical addresses and structured data for Google (`pageMetadata`, `*JsonLd`) |
 | `403/page.tsx` | "Forbidden" page for users without the right role |
 
 ### Sign-in and account `(auth)`, `auth`, `verify-email`

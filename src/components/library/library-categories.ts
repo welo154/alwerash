@@ -36,6 +36,11 @@ export const LIBRARY_CATEGORIES: LibraryCategory[] = [
   },
 ];
 
+/** Sections with real content; the others show a "coming soon" page and stay out of search. */
+export function isLibraryCategoryLive(category: LibraryCategory): boolean {
+  return category.slug !== "references-materials";
+}
+
 export function getLibraryCategoryBySlug(slug: string): LibraryCategory | undefined {
   return LIBRARY_CATEGORIES.find((category) => category.slug === slug);
 }

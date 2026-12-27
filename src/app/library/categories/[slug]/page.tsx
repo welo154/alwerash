@@ -1,7 +1,9 @@
+import type { Metadata } from "next";
 import { notFound } from "next/navigation";
+import { NOINDEX, pageMetadata } from "@/lib/seo";
 import { LibraryBooksView } from "@/components/library/category/LibraryBooksView";
 import { LibraryArticlesView, LibraryPodcastsView } from "@/components/library/category/LibraryMediaCategoryView";
-import { getLibraryCategoryBySlug } from "@/components/library/library-categories";
+import { getLibraryCategoryBySlug, isLibraryCategoryLive } from "@/components/library/library-categories";
 
 const pangeaFont =
   '"FwTRIAL Pangea VAR", var(--font-dm-sans), ui-sans-serif, system-ui, sans-serif';
@@ -29,6 +31,17 @@ function LibraryCategoryPlaceholder({ title }: { title: string }) {
       </p>
     </div>
   );
+}
+
+export async function generateMetadata({ params }: { params: Promise<{ slug: string }> }): Promise<Metadata> {
+  const category = getLibraryCategoryBySlug((await params).slug);
+  if (!category) return { title: "Section not found", robots: NOINDEX };
+  if (!isLibraryCategoryLive(category)) return { title: category.label, robots: NOINDEX };
+  return pageMetadata({
+    title: `Design Library: ${category.label}`,
+    description: `${category.label} of the Alwerash design library, for designers who want to keep learning.`,
+    path: `/library/categories/${category.slug}`,
+  });
 }
 
 export default async function LibraryCategoryPage({

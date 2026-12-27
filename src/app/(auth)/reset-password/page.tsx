@@ -1,3 +1,4 @@
+import { NOINDEX } from "@/lib/seo";
 import { AuthPageShell } from "@/components/auth/AuthPageShell";
 import {
   ResetLinkProblemPanel,
@@ -9,6 +10,8 @@ import { RATE_LIMITED_MESSAGE, RATE_LIMITS, consumeRateLimit } from "@/server/se
 import { readRequestContext } from "@/server/security/request-context";
 
 export const dynamic = "force-dynamic";
+
+export const metadata = { title: "Reset Password", robots: NOINDEX };
 
 export default async function ResetPasswordPage({
   searchParams,

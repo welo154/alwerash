@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Image from "next/image";
 import Link from "next/link";
 import { notFound } from "next/navigation";
+import { NOINDEX, pageMetadata } from "@/lib/seo";
 import { prisma } from "@/server/db/prisma";
 import { Star, Plus } from "lucide-react";
 
@@ -18,13 +19,16 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const { id } = await params;
   const mentor = await prisma.mentor.findUnique({
     where: { id },
-    select: { name: true, certificateName: true, aboutMe: true },
+    select: { name: true, certificateName: true, aboutMe: true, photo: true },
   });
-  if (!mentor) return { title: "Mentor Details" };
-  return {
-    title: `${mentor.name} | Mentor Details`,
-    description: mentor.aboutMe ?? mentor.certificateName ?? undefined,
-  };
+  if (!mentor) return { title: "Mentor not found", robots: NOINDEX };
+  return pageMetadata({
+    title: `${mentor.name}, Design Mentor`,
+    description:
+      mentor.aboutMe?.trim() || mentor.certificateName?.trim() || `Courses and profile of ${mentor.name} on Alwerash.`,
+    path: `/mentors/${id}`,
+    image: mentor.photo,
+  });
 }
 
 export default async function MentorDetailsPage({ params }: Props) {

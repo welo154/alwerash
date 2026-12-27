@@ -12,7 +12,7 @@ import { markPage } from "@/server/observability/query-timing";
 import type { HomeTrackExplorerBundle } from "@/types/home-track-explorer";
 
 export const metadata = {
-  title: "Home – Alwerash",
+  title: "Home",
 };
 
 const EMPTY_TRACK_EXPLORER: HomeTrackExplorerBundle = {

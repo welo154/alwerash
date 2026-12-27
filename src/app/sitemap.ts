@@ -1,7 +1,7 @@
 import type { MetadataRoute } from "next";
 import { prisma } from "@/server/db/prisma";
 import { LIBRARY_BOOKS } from "@/components/library/library-books";
-import { LIBRARY_CATEGORIES } from "@/components/library/library-categories";
+import { isLibraryCategoryLive, LIBRARY_CATEGORIES } from "@/components/library/library-categories";
 import { getSiteUrl } from "@/lib/site-url";
 
 export const revalidate = 3600;
@@ -12,18 +12,19 @@ const STATIC_PATHS: { path: string; priority: number; changeFrequency: "daily" |
   { path: "/tracks", priority: 0.8, changeFrequency: "weekly" },
   { path: "/mentors", priority: 0.7, changeFrequency: "weekly" },
   { path: "/library", priority: 0.7, changeFrequency: "weekly" },
-  { path: "/library/categories", priority: 0.5, changeFrequency: "weekly" },
   { path: "/events", priority: 0.5, changeFrequency: "weekly" },
   { path: "/subscription", priority: 0.8, changeFrequency: "monthly" },
-  { path: "/login", priority: 0.3, changeFrequency: "monthly" },
-  { path: "/register", priority: 0.4, changeFrequency: "monthly" },
 ];
 
 async function loadDynamicEntries(base: string): Promise<MetadataRoute.Sitemap> {
   try {
     const [tracks, courses, mentors] = await Promise.all([
       prisma.track.findMany({ where: { published: true }, select: { slug: true, updatedAt: true } }),
-      prisma.course.findMany({ where: { published: true }, select: { id: true, updatedAt: true } }),
+      prisma.course.findMany({
+        // Same rule as the course page: a course in an unpublished track is a 404.
+        where: { published: true, OR: [{ trackId: null }, { track: { published: true } }] },
+        select: { id: true, updatedAt: true },
+      }),
       prisma.mentor.findMany({ select: { id: true, updatedAt: true } }),
     ]);
     return [
@@ -54,17 +55,15 @@ async function loadDynamicEntries(base: string): Promise<MetadataRoute.Sitemap> 
 
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   const base = getSiteUrl();
-  const now = new Date();
 
   const staticEntries: MetadataRoute.Sitemap = STATIC_PATHS.map((p) => ({
     url: `${base}${p.path === "/" ? "" : p.path}`,
-    lastModified: now,
     changeFrequency: p.changeFrequency,
     priority: p.priority,
   }));
 
   const libraryEntries: MetadataRoute.Sitemap = [
-    ...LIBRARY_CATEGORIES.map((c) => ({
+    ...LIBRARY_CATEGORIES.filter(isLibraryCategoryLive).map((c) => ({
       url: `${base}/library/categories/${encodeURIComponent(c.slug)}`,
       changeFrequency: "monthly" as const,
       priority: 0.4,

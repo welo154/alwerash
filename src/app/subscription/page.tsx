@@ -1,3 +1,4 @@
+import { pageMetadata } from "@/lib/seo";
 import Image from "next/image";
 import Link from "next/link";
 import { readLiveSession } from "@/server/auth/live-session";
@@ -11,6 +12,13 @@ const SUBSCRIPTION_LOGO = "/auth/alwerash-logo.png";
 const SUBSCRIPTION_ERRORS: Record<string, string> = {
   invalid: "That plan is no longer available. Please choose another one.",
 };
+
+export const metadata = pageMetadata({
+  title: "Subscription Plans",
+  description:
+    "One Alwerash membership opens every course and track. Compare the plans and start learning design online.",
+  path: "/subscription",
+});
 
 export default async function SubscriptionPage({
   searchParams,

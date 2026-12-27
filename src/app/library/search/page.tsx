@@ -1,9 +1,11 @@
 import type { Metadata } from "next";
+import { NOINDEX } from "@/lib/seo";
 import { LibrarySearchResultsSection } from "@/components/library/LibrarySearchResultsSection";
 import { searchLibraryBooks } from "@/components/library/library-books";
 
 export const metadata: Metadata = {
-  title: "Search | Library",
+  title: "Search the Library",
+  robots: NOINDEX,
 };
 
 export default async function LibrarySearchPage({

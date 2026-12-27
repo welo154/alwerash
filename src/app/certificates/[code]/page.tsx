@@ -13,12 +13,14 @@ type Props = { params: Promise<{ code: string }> };
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const { code } = await params;
   const certificate = await getCertificateByCode(code);
-  if (!certificate) return { title: "Certificate not found | Alwerash", robots: { index: false } };
-  const title = `${certificate.recipientName} — ${certificate.courseTitle} | Alwerash Certificate`;
+  if (!certificate) return { title: "Certificate not found", robots: { index: false } };
+  const title = `${certificate.recipientName} — ${certificate.courseTitle} | Certificate`;
   return {
     title,
     description: `${certificate.recipientName} completed ${certificate.courseTitle} on Alwerash.`,
     openGraph: { title },
+    // Shows a learner's full name: open to anyone with the link, not listed in search.
+    robots: { index: false },
   };
 }
 

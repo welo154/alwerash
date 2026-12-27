@@ -1,4 +1,9 @@
+import { cache } from "react";
+import type { Metadata } from "next";
 import { notFound } from "next/navigation";
+import { JsonLd } from "@/components/seo/JsonLd";
+import { breadcrumbJsonLd, NOINDEX, pageMetadata } from "@/lib/seo";
+import { getSiteUrl } from "@/lib/site-url";
 import { publicGetTrackBySlug, publicListTracks } from "@/server/content/public.service";
 import { courseCardStats } from "@/lib/content/course-card-stats";
 import { courseTypeBadgeLabel } from "@/lib/content/course-type-badge";
@@ -10,6 +15,27 @@ import {
 import { LearnCoursesPageFilterBar } from "@/components/learn/LearnCoursesPageFilterBar";
 import { TrackCoursesSection } from "@/components/tracks/TrackCoursesSection";
 
+// Shared by the metadata and the page, so each request reads the track once.
+const loadTrack = cache(publicGetTrackBySlug);
+
+export async function generateMetadata({ params }: { params: Promise<{ slug: string }> }): Promise<Metadata> {
+  const { slug } = await params;
+  try {
+    const track = await loadTrack(slug);
+    return pageMetadata({
+      title: /courses?$/i.test(track.title.trim()) ? track.title.trim() : `${track.title.trim()} Courses`,
+      description:
+        track.description?.trim() ||
+        `Learn ${track.title.trim()} online with step-by-step courses taught by working professionals on Alwerash.`,
+      path: `/tracks/${encodeURIComponent(track.slug)}`,
+      image: track.coverImage,
+    });
+  } catch (e) {
+    if (e instanceof AppError && e.status === 404) return { title: "Track not found", robots: NOINDEX };
+    throw e;
+  }
+}
+
 export default async function TrackPage({
   params,
 }: {
@@ -18,7 +44,7 @@ export default async function TrackPage({
   const { slug } = await params;
   let track;
   try {
-    track = await publicGetTrackBySlug(slug);
+    track = await loadTrack(slug);
   } catch (e) {
     if (e instanceof AppError && e.status === 404) notFound();
     throw e;
@@ -44,6 +70,13 @@ export default async function TrackPage({
 
   return (
     <div className="min-w-0 max-w-full overflow-x-clip bg-white pb-16 max-lg:pt-[25px] font-sans lg:pt-[50px]">
+      <JsonLd
+        data={breadcrumbJsonLd(getSiteUrl(), [
+          { name: "Home", path: "/" },
+          { name: "Tracks", path: "/tracks" },
+          { name: track.title, path: `/tracks/${encodeURIComponent(track.slug)}` },
+        ])}
+      />
       <div className="lg:hidden">
         <div className="pl-6 sm:pl-8">
           <LearnCoursesPageFilterBar categories={sidebarCategories} />

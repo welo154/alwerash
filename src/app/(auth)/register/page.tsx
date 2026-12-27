@@ -1,3 +1,4 @@
+import { pageMetadata } from "@/lib/seo";
 import { Suspense } from "react";
 import { AuthPageShell } from "@/components/auth/AuthPageShell";
 import { AuthRegisterPanel } from "@/components/auth/AuthRegisterPanel";
@@ -10,6 +11,13 @@ function getErrorMessage(e: unknown): string {
   console.error("[register] failed", e);
   return "Registration failed. Please try again.";
 }
+
+export const metadata = pageMetadata({
+  title: "Create an Account",
+  description:
+    "Create your Alwerash account and start learning design online.",
+  path: "/register",
+});
 
 export default function RegisterPage() {
   async function action(
