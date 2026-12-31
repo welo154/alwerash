@@ -1,6 +1,6 @@
 "use client";
 
-import Link from "next/link";
+import Link from "@/components/navigation/SiteLink";
 import Image from "next/image";
 import { useLocale } from "@/components/providers/LocaleProvider";
 import { AuthBrandingAside, AuthHeadlineSentence } from "./AuthBrandingAside";

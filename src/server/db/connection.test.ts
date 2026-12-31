@@ -15,7 +15,7 @@ describe("resolveRuntimeConnection", () => {
       DATABASE_URL: `${POOLER}?pgbouncer=true&connection_limit=1&pool_timeout=20&connect_timeout=15&sslmode=require`,
     })!;
     expect(c.pool.connectionString).toBe(POOLER);
-    expect(c.pool.max).toBe(1);
+    expect(c.pool.max).toBe(5);
     expect(c.pool.connectionTimeoutMillis).toBe(15_000);
   });
 
@@ -59,5 +59,17 @@ describe("helpers", () => {
     expect(resolveConnectionLimit({ NODE_ENV: "development" })).toBe(5);
     expect(resolveConnectionLimit({ DB_CONNECTION_LIMIT: "4" })).toBe(4);
     expect(resolveConnectionLimit({ NODE_ENV: "production", DB_CONNECTION_LIMIT: "99" })).toBe(1);
+  });
+
+  it("allows more connections on the transaction pooler only", () => {
+    const max = (port: string, extra = {}) =>
+      resolveRuntimeConnection({
+        NODE_ENV: "production",
+        DATABASE_URL: POOLER.replace(":6543", `:${port}`),
+        ...extra,
+      })!.pool.max;
+    expect(max("6543")).toBe(5);
+    expect(max("5432")).toBe(1);
+    expect(max("6543", { DB_CONNECTION_LIMIT: "2" })).toBe(2);
   });
 });

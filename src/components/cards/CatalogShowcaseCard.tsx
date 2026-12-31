@@ -2,7 +2,7 @@
 
 import { useState, useRef, useCallback, useEffect, useLayoutEffect } from "react";
 import { createPortal } from "react-dom";
-import Link from "next/link";
+import Link from "@/components/navigation/SiteLink";
 import type { CatalogShowcaseCardProps } from "./catalog-showcase-map";
 import { appendShowcaseToHref } from "./catalog-showcase-map";
 import { useArabicLayout } from "@/components/providers/LocaleProvider";

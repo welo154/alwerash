@@ -52,17 +52,24 @@ function firstPostgresUrl(env: Env, names: string[]): string | null {
   return null;
 }
 
+/** Supabase's transaction pooler: connections are shared between queries, not held per client. */
+const TRANSACTION_POOLER_PORT = "6543";
+
 /**
  * Pool size per server instance. Overridable with DB_CONNECTION_LIMIT (1–20).
- * The Supabase session pooler (:5432) allows 15 connections in total, so keep
- * this low there; the transaction pooler (:6543) allows more.
+ *
+ * One Vercel instance serves many requests at once, so with a single connection
+ * all of them queue behind each other. The transaction pooler can take several
+ * per instance. The session pooler (:5432) allows about 15 in total across all
+ * instances, so production stays at one there; more would run out sooner.
  */
-export function resolveConnectionLimit(env: Env = process.env): number {
+export function resolveConnectionLimit(env: Env = process.env, port?: string): number {
   const raw = env.DB_CONNECTION_LIMIT?.trim();
   if (raw && /^\d+$/.test(raw)) {
     const parsed = Number(raw);
     if (parsed >= 1 && parsed <= 20) return parsed;
   }
+  if (port === TRANSACTION_POOLER_PORT) return 5;
   return env.NODE_ENV === "production" ? 1 : 5;
 }
 
@@ -143,7 +150,7 @@ export function resolveRuntimeConnection(env: Env = process.env): RuntimeConnect
   return {
     pool: {
       connectionString,
-      max: resolveConnectionLimit(env),
+      max: resolveConnectionLimit(env, port),
       connectionTimeoutMillis: (Number.isFinite(connectSeconds) && connectSeconds > 0 ? connectSeconds : 10) * 1000,
       // Serverless instances freeze between requests; drop idle sockets quickly.
       idleTimeoutMillis: 10_000,

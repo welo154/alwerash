@@ -1,6 +1,6 @@
 "use client";
 
-import Link from "next/link";
+import Link from "@/components/navigation/SiteLink";
 import type { LearnPopularTile } from "@/components/learn/learn-popular-types";
 import { pangeaFontFamily } from "@/lib/fonts/pangea";
 import { useT } from "@/components/i18n/Tr";

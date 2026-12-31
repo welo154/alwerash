@@ -1,5 +1,5 @@
 import Image from "next/image";
-import Link from "next/link";
+import Link from "@/components/navigation/SiteLink";
 import { readLiveSession } from "@/server/auth/live-session";
 import { SubscriptionPricingCards } from "@/components/subscription/SubscriptionPricingCard";
 import { SubscriptionMobileCards } from "@/components/subscription/SubscriptionMobileCards";

@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import Link from "next/link";
+import Link from "@/components/navigation/SiteLink";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { ContinueLearningSection } from "@/components/home/ContinueLearningSection";
 import { TrackActivitySection } from "@/components/home/TrackActivitySection";

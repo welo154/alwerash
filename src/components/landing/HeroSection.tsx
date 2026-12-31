@@ -2,7 +2,7 @@
 
 import React from "react";
 import Image from "next/image";
-import Link from "next/link";
+import Link from "@/components/navigation/SiteLink";
 import { LandingSocialSignInRow } from "./LandingSocialSignInRow";
 import { CoursesMegaMenuPanel } from "@/components/layout/CoursesMegaMenu";
 import { MobileSiteNavActions, MobileSiteNavLogo } from "@/components/layout/MobileSiteNavBar";

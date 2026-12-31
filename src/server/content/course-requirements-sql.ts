@@ -1,5 +1,6 @@
 import { Prisma } from "@prisma/client";
 import { prisma } from "@/server/db/prisma";
+import { expirePublicCatalog } from "@/server/content/revalidate-public-paths";
 
 export async function sqlGetCourseRequirements(courseId: string): Promise<string[]> {
   try {
@@ -16,11 +17,13 @@ export async function sqlSetCourseRequirements(courseId: string, items: string[]
   try {
     if (items.length === 0) {
       await prisma.$executeRaw`UPDATE courses SET requirements = ARRAY[]::text[] WHERE id = ${courseId}`;
+      expirePublicCatalog();
       return;
     }
     await prisma.$executeRaw`
       UPDATE courses SET requirements = ARRAY[${Prisma.join(items)}]::text[] WHERE id = ${courseId}
     `;
+    expirePublicCatalog();
   } catch {
     // requirements column may not exist yet
   }

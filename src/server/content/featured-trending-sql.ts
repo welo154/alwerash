@@ -1,4 +1,5 @@
 import { prisma } from "@/server/db/prisma";
+import { expirePublicCatalog } from "@/server/content/revalidate-public-paths";
 
 function isMissingTrendingColumnError(e: unknown): boolean {
   const msg = e instanceof Error ? e.message : String(e);
@@ -84,6 +85,7 @@ export async function sqlSetTrendingOrder(courseId: string, order: number | null
       order,
       courseId
     );
+    expirePublicCatalog();
   } catch (e) {
     if (isMissingTrendingColumnError(e)) return;
     throw e;

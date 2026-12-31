@@ -1,6 +1,6 @@
 "use client";
 
-import Link from "next/link";
+import Link from "@/components/navigation/SiteLink";
 import type { CSSProperties, ReactNode } from "react";
 import { useArabicLayout } from "@/components/providers/LocaleProvider";
 import { getLibraryBookById } from "@/components/library/library-books";

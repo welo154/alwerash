@@ -1,5 +1,5 @@
 import Image from "next/image";
-import Link from "next/link";
+import Link from "@/components/navigation/SiteLink";
 import type { ReactNode } from "react";
 
 const pangeaFont =

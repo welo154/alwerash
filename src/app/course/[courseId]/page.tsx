@@ -1,5 +1,5 @@
 import localFont from "next/font/local";
-import Link from "next/link";
+import Link from "@/components/navigation/SiteLink";
 import { notFound } from "next/navigation";
 import { readLiveSession } from "@/server/auth/live-session";
 import { CoursePreviewExperience } from "./CoursePreviewExperience";

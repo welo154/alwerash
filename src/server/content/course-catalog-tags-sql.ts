@@ -1,4 +1,5 @@
 import { prisma } from "@/server/db/prisma";
+import { expirePublicCatalog } from "@/server/content/revalidate-public-paths";
 import type { CourseCatalogTagKey, CourseCatalogTagState } from "@/types/course-catalog-tags";
 
 const TAG_DB_COLUMN: Record<CourseCatalogTagKey, string> = {
@@ -75,6 +76,7 @@ export async function sqlSetCourseTag(
     enabled,
     courseId
   );
+  expirePublicCatalog();
 }
 
 export async function sqlUpdateCourseTags(
@@ -99,4 +101,5 @@ export async function sqlUpdateCourseTags(
     `UPDATE courses SET ${updates.join(", ")}, updated_at = now() WHERE id = $${idx + 1}`,
     ...values
   );
+  expirePublicCatalog();
 }

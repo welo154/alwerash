@@ -1,6 +1,6 @@
 "use client";
 
-import Link from "next/link";
+import Link from "@/components/navigation/SiteLink";
 import Image from "next/image";
 import { useT } from "@/components/i18n/Tr";
 import { useArabicLayout, useLocale } from "@/components/providers/LocaleProvider";

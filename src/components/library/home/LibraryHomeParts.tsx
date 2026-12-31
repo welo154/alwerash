@@ -1,6 +1,6 @@
 "use client";
 
-import Link from "next/link";
+import Link from "@/components/navigation/SiteLink";
 import { useState, type CSSProperties } from "react";
 import { libraryCardPrice, libraryCardTitle } from "@/components/library/library-card-copy";
 import {

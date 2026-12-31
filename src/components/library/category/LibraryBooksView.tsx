@@ -1,6 +1,6 @@
 "use client";
 
-import Link from "next/link";
+import Link from "@/components/navigation/SiteLink";
 import { useMemo, useState } from "react";
 import { useArabicLayout } from "@/components/providers/LocaleProvider";
 import { libraryCardTitle } from "@/components/library/library-card-copy";

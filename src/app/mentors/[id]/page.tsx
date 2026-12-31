@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import Image from "next/image";
-import Link from "next/link";
+import Link from "@/components/navigation/SiteLink";
 import { notFound } from "next/navigation";
 import { prisma } from "@/server/db/prisma";
 import { Star, Plus } from "lucide-react";

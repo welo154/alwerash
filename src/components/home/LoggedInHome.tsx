@@ -1,7 +1,7 @@
 "use client";
 
 import Image from "next/image";
-import Link from "next/link";
+import Link from "@/components/navigation/SiteLink";
 import { useArabicLayout } from "@/components/providers/LocaleProvider";
 
 import { HomeTrackExplorerSection } from "@/components/home/HomeTrackExplorerSection";

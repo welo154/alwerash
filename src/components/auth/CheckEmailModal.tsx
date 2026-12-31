@@ -1,7 +1,7 @@
 "use client";
 
 import Image from "next/image";
-import Link from "next/link";
+import Link from "@/components/navigation/SiteLink";
 import { useEffect, useId, useState } from "react";
 import { X } from "lucide-react";
 import { AUTH_PANEL_GREEN, pangeaFont } from "./auth-theme";

@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from "react";
 import Image from "next/image";
-import Link from "next/link";
+import Link from "@/components/navigation/SiteLink";
 import { useSession } from "next-auth/react";
 import { MobileSiteNavActions } from "@/components/layout/MobileSiteNavBar";
 import { useArabicLayout } from "@/components/providers/LocaleProvider";

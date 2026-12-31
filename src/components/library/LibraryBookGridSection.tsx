@@ -1,4 +1,4 @@
-import Link from "next/link";
+import Link from "@/components/navigation/SiteLink";
 import { LibraryBookGridBox } from "./LibraryBookGridBox";
 import { LIBRARY_BOOKS } from "./library-books";
 

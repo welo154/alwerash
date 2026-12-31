@@ -1,5 +1,5 @@
 import Image from "next/image";
-import Link from "next/link";
+import Link from "@/components/navigation/SiteLink";
 import { notFound } from "next/navigation";
 import { requirePageSession } from "@/server/auth/live-session";
 import { clearPostAuthNext } from "@/server/auth/post-auth-next";
