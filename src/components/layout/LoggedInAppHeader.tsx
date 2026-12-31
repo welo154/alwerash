@@ -1,7 +1,7 @@
 "use client";
 
 import Image from "next/image";
-import Link from "next/link";
+import Link from "@/components/navigation/SiteLink";
 import { UserMenu } from "./UserMenu";
 import { SearchBar } from "./SearchBar";
 import { CoursesMegaMenuPanel } from "./CoursesMegaMenu";

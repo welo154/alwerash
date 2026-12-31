@@ -1,4 +1,4 @@
-import Link from "next/link";
+import Link from "@/components/navigation/SiteLink";
 import { CoursesPageExpandableNav } from "./CoursesPageExpandableNav";
 import { LearnCoursesSidebarAside } from "./LearnCoursesSidebarAside";
 

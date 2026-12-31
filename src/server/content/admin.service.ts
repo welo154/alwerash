@@ -1,6 +1,7 @@
 // file: src/server/content/admin.service.ts
 import { Prisma, Role } from "@prisma/client";
 import { prisma } from "@/server/db/prisma";
+import { expirePublicCatalog } from "@/server/content/revalidate-public-paths";
 import { AppError } from "@/server/lib/errors";
 import { hashPassword } from "@/server/auth/password";
 import type { CourseCatalogTagKey, CourseCatalogTagState } from "@/types/course-catalog-tags";
@@ -305,14 +306,15 @@ async function courseUpdateRawSafe(courseId: string, data: Record<string, unknow
     await sqlSetCourseRequirements(courseId, data.requirements as string[]);
   }
 
-  const runUpdate = (updates: string[], values: unknown[]) => {
-    if (updates.length === 0) return Promise.resolve();
+  const runUpdate = async (updates: string[], values: unknown[]) => {
+    if (updates.length === 0) return;
     const lastIdx = values.length + 1;
     const allValues = [...values, courseId];
-    return prisma.$executeRawUnsafe(
+    await prisma.$executeRawUnsafe(
       `UPDATE courses SET ${updates.join(", ")}, "updated_at" = now() WHERE id = $${lastIdx}`,
       ...allValues
     );
+    expirePublicCatalog();
   };
 
   const featuredUpdates = [...baseUpdates];

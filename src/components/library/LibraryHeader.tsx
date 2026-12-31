@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import Link from "next/link";
+import Link from "@/components/navigation/SiteLink";
 import { useSession } from "next-auth/react";
 import { LibrarySearchForm } from "./LibrarySearchForm";
 import { MobileSiteNavActions } from "@/components/layout/MobileSiteNavBar";

@@ -1,6 +1,6 @@
 "use client";
 
-import Link from "next/link";
+import Link from "@/components/navigation/SiteLink";
 import { useArabicLayout } from "@/components/providers/LocaleProvider";
 import { LibraryBookGridBox } from "./LibraryBookGridBox";
 import { libraryCardPrice, libraryCardTitle } from "./library-card-copy";

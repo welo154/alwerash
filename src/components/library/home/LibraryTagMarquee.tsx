@@ -1,4 +1,4 @@
-import Link from "next/link";
+import Link from "@/components/navigation/SiteLink";
 import type { CSSProperties } from "react";
 import type { HomeTag, TagRow } from "./library-home-data";
 

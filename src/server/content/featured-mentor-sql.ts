@@ -1,4 +1,5 @@
 import { prisma } from "@/server/db/prisma";
+import { expirePublicCatalog } from "@/server/content/revalidate-public-paths";
 
 export const MAX_FEATURED_MENTORS = 6;
 
@@ -84,6 +85,7 @@ export async function sqlSetFeaturedOrder(mentorId: string, order: number | null
       order,
       mentorId
     );
+    expirePublicCatalog();
   } catch (e) {
     if (isMissingFeaturedColumnError(e)) return;
     throw e;

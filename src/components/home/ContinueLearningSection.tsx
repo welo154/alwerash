@@ -1,6 +1,6 @@
 "use client";
 
-import Link from "next/link";
+import Link from "@/components/navigation/SiteLink";
 import type { ContinueLearningCardDto } from "@/server/home/continue-learning.service";
 import { pangeaFontFamily } from "@/lib/fonts/pangea";
 import { Tr } from "@/components/i18n/Tr";

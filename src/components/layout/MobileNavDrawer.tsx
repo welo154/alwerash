@@ -3,7 +3,7 @@
 import { useEffect, useState, type CSSProperties } from "react";
 import { createPortal } from "react-dom";
 import Image from "next/image";
-import Link from "next/link";
+import Link from "@/components/navigation/SiteLink";
 import { useSession } from "next-auth/react";
 import { signOutToHome } from "@/lib/auth/signOutToHome";
 import { useToast } from "@/components/Toast";

@@ -3,7 +3,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import Image from "next/image";
-import Link from "next/link";
+import Link from "@/components/navigation/SiteLink";
 import { MobileNavDrawer } from "./MobileNavDrawer";
 import { SearchBar } from "./SearchBar";
 

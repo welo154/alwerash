@@ -1,4 +1,4 @@
-import Link from "next/link";
+import Link from "@/components/navigation/SiteLink";
 import { requirePageSession } from "@/server/auth/live-session";
 import { certificatePath, listCertificatesForUser } from "@/server/certificates/certificate.service";
 

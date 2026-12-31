@@ -1,7 +1,8 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import Link from "next/link";
+import Link from "@/components/navigation/SiteLink";
+import { loadCoursesMenu } from "@/lib/content/courses-menu-client";
 import { useT } from "@/components/i18n/Tr";
 
 type CoursesMenuLink = { label: string; href: string };
@@ -41,19 +42,9 @@ export function CoursesMegaMenuPanel() {
 
   useEffect(() => {
     let cancelled = false;
-    void fetch("/api/catalog/courses-menu", { cache: "no-store" })
-      .then(async (res) => {
-        if (!res.ok) return null;
-        const data = (await res.json()) as CoursesMenuPayload;
-        if (!Array.isArray(data.allCourses) || !Array.isArray(data.software)) {
-          return null;
-        }
-        return data;
-      })
-      .then((next) => {
-        if (!cancelled && next) setMenu(next);
-      })
-      .catch(() => {});
+    void loadCoursesMenu().then((next) => {
+      if (!cancelled && next) setMenu(next);
+    });
     return () => {
       cancelled = true;
     };

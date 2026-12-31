@@ -1,4 +1,5 @@
 import { prisma } from "@/server/db/prisma";
+import { expirePublicCatalog } from "@/server/content/revalidate-public-paths";
 
 export const MAX_LANDING_POPULAR_MENTORS = 6;
 
@@ -89,6 +90,7 @@ export async function sqlSetLandingPopularOrder(
       order,
       mentorId
     );
+    expirePublicCatalog();
   } catch (e) {
     if (isMissingLandingPopularColumnError(e)) return;
     throw e;

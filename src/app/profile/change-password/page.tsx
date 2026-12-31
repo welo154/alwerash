@@ -1,4 +1,4 @@
-import Link from "next/link";
+import Link from "@/components/navigation/SiteLink";
 import { requirePageSession } from "@/server/auth/live-session";
 
 export default async function ChangePasswordPage() {

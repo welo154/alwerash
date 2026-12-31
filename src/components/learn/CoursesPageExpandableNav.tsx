@@ -1,6 +1,6 @@
 "use client";
 
-import Link from "next/link";
+import Link from "@/components/navigation/SiteLink";
 import { useRouter } from "next/navigation";
 import { useEffect, useId, useState } from "react";
 

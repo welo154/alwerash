@@ -2,6 +2,7 @@ import { PrismaClient } from "@prisma/client";
 import { PrismaPg } from "@prisma/adapter-pg";
 import { AppError } from "@/server/lib/errors";
 import { beginQuery, reportPoolExhausted } from "@/server/observability/query-timing";
+import { expirePublicCatalog, isCatalogWrite } from "@/server/content/revalidate-public-paths";
 import { resolveRuntimeConnection, stripEnvValue } from "@/server/db/connection";
 
 function errorText(error: unknown): string {
@@ -51,7 +52,7 @@ export class DatabaseUnavailableError extends AppError {
 }
 
 /** Bump when client construction changes so dev hot reload drops the old instance. */
-const PRISMA_CLIENT_REV = 4;
+const PRISMA_CLIENT_REV = 5;
 
 const globalForPrisma = globalThis as unknown as {
   prisma?: PrismaClient;
@@ -87,6 +88,7 @@ function createClient(): PrismaClient {
           try {
             const result = await query(args);
             finish?.({ rows: Array.isArray(result) ? result.length : undefined });
+            if (isCatalogWrite(model, operation)) expirePublicCatalog();
             return result;
           } catch (error) {
             if (!isPoolExhaustedError(error)) {

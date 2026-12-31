@@ -25,7 +25,6 @@ import type { LearnPopularTile } from "@/components/learn/learn-popular-types";
 import { courseCardStats } from "@/lib/content/course-card-stats";
 import { courseTypeBadgeLabel, courseTypeBadgeSelect } from "@/lib/content/course-type-badge";
 import { sqlGetFeaturedMentorIds } from "@/server/content/featured-mentor-sql";
-import { sqlGetCourseRequirements } from "@/server/content/course-requirements-sql";
 import type {
   HomeTrackExplorerBundle,
   HomeTrackMetaFilter,
@@ -507,8 +506,25 @@ const getCachedCoursesMenu = unstable_cache(
 
 export type GuestLandingTrackBundle = HomeTrackExplorerBundle;
 
+/**
+ * The per-item reads below are cached like the catalog lists: 60 seconds, and
+ * dropped at once when catalog content is written (see src/server/db/prisma.ts).
+ * "Not found" is cached as null and thrown outside, because an error inside a
+ * background refresh would leave a deleted item on show.
+ */
+const getCachedTrackBySlug = unstable_cache(
+  async (slug: string, requirePublished: boolean) => fetchTrackBySlug(slug, requirePublished),
+  ["public-track-by-slug"],
+  CATALOG_CACHE
+);
+
 export async function publicGetTrackBySlug(slug: string) {
-  const requirePublished = catalogRequiresPublished();
+  const track = await getCachedTrackBySlug(slug.toLowerCase(), catalogRequiresPublished());
+  if (!track) throw new AppError("NOT_FOUND", 404, "Track not found");
+  return track;
+}
+
+async function fetchTrackBySlug(slug: string, requirePublished: boolean) {
   const track = await prisma.track.findFirst({
     where: {
       ...publishedWhere(requirePublished),
@@ -543,7 +559,7 @@ export async function publicGetTrackBySlug(slug: string) {
     },
   });
 
-  if (!track) throw new AppError("NOT_FOUND", 404, "Track not found");
+  if (!track) return null;
   return {
     ...track,
     coverImage: resolveTrackCoverImage(track.coverImage, track.slug),
@@ -556,13 +572,27 @@ export async function publicGetTrackBySlug(slug: string) {
   };
 }
 
+const getCachedCourseById = unstable_cache(
+  async (courseId: string, requirePublished: boolean) => fetchCourseById(courseId, requirePublished),
+  ["public-course-by-id"],
+  CATALOG_CACHE
+);
+
 export async function publicGetCourseById(courseId: string) {
+  const course = await getCachedCourseById(courseId, catalogRequiresPublished());
+  if (!course) throw new AppError("NOT_FOUND", 404, "Course not found");
+  // The cache stores JSON, so the date comes back as a string.
+  return { ...course, updatedAt: new Date(course.updatedAt) };
+}
+
+async function fetchCourseById(courseId: string, requirePublished: boolean) {
   const course = await prisma.course.findUnique({
     where: { id: courseId },
     select: {
       id: true,
       title: true,
       summary: true,
+      requirements: true,
       coverImage: true,
       instructorName: true,
         instructorNameAr: true,
@@ -594,16 +624,13 @@ export async function publicGetCourseById(courseId: string) {
     },
   });
 
-  if (!course) throw new AppError("NOT_FOUND", 404, "Course not found");
-  const requirePublished = catalogRequiresPublished();
-  if (requirePublished && !course.published) throw new AppError("NOT_FOUND", 404, "Course not found");
-  if (requirePublished && course.track && !course.track.published) {
-    throw new AppError("NOT_FOUND", 404, "Course not found");
-  }
+  if (!course) return null;
+  if (requirePublished && !course.published) return null;
+  if (requirePublished && course.track && !course.track.published) return null;
 
   return {
     ...course,
-    requirements: await sqlGetCourseRequirements(courseId),
+    requirements: course.requirements.filter(Boolean),
     coverImage: effectiveCoverImage(
       course.coverImage,
       course.introVideoMuxPlaybackId,
@@ -624,9 +651,13 @@ export type PublicFreePreviewVideo = {
 };
 
 /** Free first-section lessons for in-page playback / reading on the public course page. */
-export async function publicGetFreePreviewVideos(
-  courseId: string
-): Promise<PublicFreePreviewVideo[]> {
+export const publicGetFreePreviewVideos = unstable_cache(
+  fetchFreePreviewVideos,
+  ["public-free-preview-videos"],
+  CATALOG_CACHE
+);
+
+async function fetchFreePreviewVideos(courseId: string): Promise<PublicFreePreviewVideo[]> {
   const course = await publicGetCourseById(courseId);
   const freeIds = getFreeLessonIds(course.modules);
   if (freeIds.length === 0) return [];
@@ -930,43 +961,59 @@ async function listCoursesCardFallback(requirePublished: boolean): Promise<Cours
   );
 }
 
+const getCachedFeaturedCourses = unstable_cache(
+  fetchFeaturedCourses,
+  ["public-featured-courses"],
+  CATALOG_CACHE
+);
+
 export async function publicListFeaturedCourses(limit = 8): Promise<CourseForCard[]> {
   try {
-    const courses = await prisma.course.findMany({
-      where: publishedWhere(catalogRequiresPublished()),
-      take: limit,
-      orderBy: [{ order: "asc" }, { createdAt: "asc" }],
-      select: {
-        id: true,
-        title: true,
-        summary: true,
-        coverImage: true,
-        introVideoMuxPlaybackId: true,
-        instructorName: true,
-        instructorNameAr: true,
-        titleAr: true,
-        ...courseTypeBadgeSelect,
-        instructorImage: true,
-        track: { select: { title: true, slug: true } },
-        totalDurationMinutes: true,
-        level: true,
-        rating: true,
-        modules: { select: { _count: { select: { lessons: true } } } },
-      },
-    });
-    const courseIds = courses.map((c) => c.id);
-    const studentCounts = await getStudentCountsByCourseId(courseIds);
-    return courses.map((c) =>
-      mapCourseToCard(
-        { ...c, totalDurationMinutes: c.totalDurationMinutes ?? undefined, rating: c.rating ?? undefined },
-        studentCounts.get(c.id) ?? 0
-      )
-    );
+    return await getCachedFeaturedCourses(limit);
   } catch (e) {
     logCatalogError("publicListFeaturedCourses", e);
     return [];
   }
 }
+
+async function fetchFeaturedCourses(limit: number): Promise<CourseForCard[]> {
+  const courses = await prisma.course.findMany({
+    where: publishedWhere(catalogRequiresPublished()),
+    take: limit,
+    orderBy: [{ order: "asc" }, { createdAt: "asc" }],
+    select: {
+      id: true,
+      title: true,
+      summary: true,
+      coverImage: true,
+      introVideoMuxPlaybackId: true,
+      instructorName: true,
+      instructorNameAr: true,
+      titleAr: true,
+      ...courseTypeBadgeSelect,
+      instructorImage: true,
+      track: { select: { title: true, slug: true } },
+      totalDurationMinutes: true,
+      level: true,
+      rating: true,
+      modules: { select: { _count: { select: { lessons: true } } } },
+    },
+  });
+  const courseIds = courses.map((c) => c.id);
+  const studentCounts = await getStudentCountsByCourseId(courseIds);
+  return courses.map((c) =>
+    mapCourseToCard(
+      { ...c, totalDurationMinutes: c.totalDurationMinutes ?? undefined, rating: c.rating ?? undefined },
+      studentCounts.get(c.id) ?? 0
+    )
+  );
+}
+
+const getCachedSimilarCourses = unstable_cache(
+  fetchSimilarCourses,
+  ["public-similar-courses"],
+  CATALOG_CACHE
+);
 
 export async function publicGetSimilarCourses(
   courseId: string,
@@ -974,90 +1021,98 @@ export async function publicGetSimilarCourses(
   limit = 4
 ): Promise<CourseForCard[]> {
   try {
-    const requirePublished = catalogRequiresPublished();
-    const courses = await prisma.course.findMany({
-      where: {
-        ...publishedWhere(requirePublished),
-        id: { not: courseId },
-        track: {
-          slug: trackSlug,
-          ...(requirePublished ? { published: true } : {}),
-        },
-      },
-      take: limit,
-      orderBy: { order: "asc" },
-      select: {
-        id: true,
-        title: true,
-        summary: true,
-        coverImage: true,
-        introVideoMuxPlaybackId: true,
-        instructorName: true,
-        instructorNameAr: true,
-        titleAr: true,
-        ...courseTypeBadgeSelect,
-        instructorImage: true,
-        track: { select: { title: true, slug: true } },
-        totalDurationMinutes: true,
-        level: true,
-        rating: true,
-        modules: { select: { _count: { select: { lessons: true } } } },
-      },
-    });
-    const courseIds = courses.map((c) => c.id);
-    const studentCounts = await getStudentCountsByCourseId(courseIds);
-    return courses.map((c) =>
-      mapCourseToCard(
-        { ...c, totalDurationMinutes: c.totalDurationMinutes ?? undefined, rating: c.rating ?? undefined },
-        studentCounts.get(c.id) ?? 0
-      )
-    );
-  } catch {
+    return await getCachedSimilarCourses(courseId, trackSlug, limit);
+  } catch (e) {
+    logCatalogError("publicGetSimilarCourses", e);
     return [];
   }
 }
+
+async function fetchSimilarCourses(
+  courseId: string,
+  trackSlug: string,
+  limit: number
+): Promise<CourseForCard[]> {
+  const requirePublished = catalogRequiresPublished();
+  const courses = await prisma.course.findMany({
+    where: {
+      ...publishedWhere(requirePublished),
+      id: { not: courseId },
+      track: {
+        slug: trackSlug,
+        ...(requirePublished ? { published: true } : {}),
+      },
+    },
+    take: limit,
+    orderBy: { order: "asc" },
+    select: {
+      id: true,
+      title: true,
+      summary: true,
+      coverImage: true,
+      introVideoMuxPlaybackId: true,
+      instructorName: true,
+      instructorNameAr: true,
+      titleAr: true,
+      ...courseTypeBadgeSelect,
+      instructorImage: true,
+      track: { select: { title: true, slug: true } },
+      totalDurationMinutes: true,
+      level: true,
+      rating: true,
+      modules: { select: { _count: { select: { lessons: true } } } },
+    },
+  });
+  const courseIds = courses.map((c) => c.id);
+  const studentCounts = await getStudentCountsByCourseId(courseIds);
+  return courses.map((c) =>
+    mapCourseToCard(
+      { ...c, totalDurationMinutes: c.totalDurationMinutes ?? undefined, rating: c.rating ?? undefined },
+      studentCounts.get(c.id) ?? 0
+    )
+  );
+}
+
+/** Titles of everything searchable. One small cached list instead of two table scans per keystroke. */
+const getCachedSearchIndex = unstable_cache(
+  async (requirePublished: boolean) => {
+    const where = publishedWhere(requirePublished);
+    const [tracks, courses] = await Promise.all([
+      prisma.track.findMany({
+        where,
+        orderBy: { title: "asc" },
+        select: { id: true, title: true, titleAr: true, slug: true },
+      }),
+      prisma.course.findMany({
+        where,
+        orderBy: { title: "asc" },
+        select: {
+          id: true,
+          title: true,
+          titleAr: true,
+          track: { select: { slug: true, title: true, titleAr: true } },
+        },
+      }),
+    ]);
+    return { tracks, courses };
+  },
+  ["public-search-index"],
+  CATALOG_CACHE
+);
 
 /** Search published tracks and courses by query (title). */
 export async function publicSearch(query: string, limit = 10) {
   const q = query.trim().toLowerCase();
   if (!q) return { tracks: [], courses: [] };
 
-  const requirePublished = catalogRequiresPublished();
-  const where = publishedWhere(requirePublished);
+  const index = await getCachedSearchIndex(catalogRequiresPublished());
+  const matches = (item: { title: string; titleAr: string | null }) =>
+    item.title.toLowerCase().includes(q) || Boolean(item.titleAr?.toLowerCase().includes(q));
 
-  const [tracks, courses] = await Promise.all([
-    prisma.track.findMany({
-      where: {
-        ...where,
-        OR: [
-          { title: { contains: q, mode: "insensitive" } },
-          { titleAr: { contains: q, mode: "insensitive" } },
-        ],
-      },
-      take: limit,
-      orderBy: { title: "asc" },
-      select: { id: true, title: true, titleAr: true, slug: true },
-    }),
-    prisma.course.findMany({
-      where: {
-        ...where,
-        OR: [
-          { title: { contains: q, mode: "insensitive" } },
-          { titleAr: { contains: q, mode: "insensitive" } },
-        ],
-      },
-      take: limit,
-      orderBy: { title: "asc" },
-      select: {
-        id: true,
-        title: true,
-        titleAr: true,
-        track: { select: { slug: true, title: true, titleAr: true } },
-      },
-    }),
-  ]);
-
-  return { tracks, courses };
+  return {
+    tracks: index.tracks.filter(matches).slice(0, limit),
+    courses: index.courses.filter(matches).slice(0, limit),
+  };
 }
 
 /** Public list of mentors for the Mentors page. */

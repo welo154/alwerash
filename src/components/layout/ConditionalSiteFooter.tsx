@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 import { usePathname } from "next/navigation";
 import { LandingMobileFooter } from "@/components/landing/LandingMobileFooter";
+import { loadCoursesMenu } from "@/lib/content/courses-menu-client";
 import { SiteFooter } from "./SiteFooter";
 
 type FooterMenuLink = { label: string; href: string };
@@ -17,20 +18,9 @@ export function ConditionalSiteFooter() {
 
   useEffect(() => {
     let cancelled = false;
-    void fetch("/api/catalog/courses-menu", { cache: "no-store" })
-      .then(async (res) => {
-        if (!res.ok) return null;
-        const data = (await res.json()) as {
-          allCourses?: FooterMenuLink[];
-          software?: FooterMenuLink[];
-        };
-        if (!Array.isArray(data.allCourses) || !Array.isArray(data.software)) return null;
-        return { allCourses: data.allCourses, software: data.software };
-      })
-      .then((next) => {
-        if (!cancelled && next) setMenu(next);
-      })
-      .catch(() => {});
+    void loadCoursesMenu().then((next) => {
+      if (!cancelled && next) setMenu(next);
+    });
     return () => {
       cancelled = true;
     };
