@@ -1,5 +1,6 @@
 @import "tailwindcss";
 @import "./motion.css";
+@import "./intro.css";
 
 /* Full-bleed sections use w-screen (100vw); with a vertical scrollbar that can widen the layout. */
 html {

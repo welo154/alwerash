@@ -115,8 +115,9 @@ Next.js maps folders to URLs. `page.tsx` is the page, `layout.tsx` wraps its chi
 | File | Responsibility |
 |---|---|
 | `layout.tsx` | Root HTML for every page: reads the language cookie, sets `<html lang>`, Arabic or English metadata, the motion boot script, and wraps pages in toast, session, language, motion, smooth-scroll and layout providers |
-| `globals.css` | Tailwind setup, design tokens (colours, fonts), `en:`/`ar:` variants, custom component styles; imports `motion.css` |
+| `globals.css` | Tailwind setup, design tokens (colours, fonts), `en:`/`ar:` variants, custom component styles; imports `motion.css` and `intro.css` |
 | `motion.css` | The motion system: easing, duration and distance tokens, `--motion-dir` for right-to-left mirroring, and every motion utility (reveal, lift, press, enter, dropdown, pop, overlay/dialog, drawer, skeleton, field) |
+| `intro.css` | Letter animation and layout of the home page intro (see `intro/` under components) |
 | `page.tsx` | `/`: guest landing page (signed-in users are redirected by the proxy) |
 | `error.tsx` | Error screen for a failing page |
 | `global-error.tsx` | Last-resort error screen when the root layout itself fails |
@@ -292,6 +293,7 @@ Each `route.ts` exports functions named after HTTP methods. All admin routes are
 | **`library/`** | Library section (content is static, from `library-books.ts` and `library-categories.ts`): header, featured book, welcome, category grid and cards, track tags, book grid and detail views, articles, podcasts, search form and results, material cards, sorting, `library-card-copy.ts` (card text) |
 | `motion/MotionProvider.tsx`, `motion/motion-boot.ts` | Site-wide scroll reveals, card hover lift, page fade; the boot script that enables them before first paint |
 | `motion/tokens.ts`, `motion/usePresence.ts` | Motion tokens for JavaScript (mirror `motion.css`); a hook that keeps menus and modals mounted for their exit animation |
+| `intro/SiteIntro.tsx`, `intro/intro-script.ts`, `intro/wordmark-glyphs.ts` | Opening animation on `/`: markup, the inline script that decides when it plays and runs the exit, and the logo as one outline per letter |
 | **`profile/`** | Profile page: `ProfileHeader`, `ProfileInfoPanel`, `ProfilePhotoFrame`, `ProfileEditModal`, `ProfileProjectsSection`, `ProfileSectionTabs` |
 | `providers/LocaleProvider.tsx` | Client language state: starts from the server's cookie, switches language, saves the cookie |
 | `providers/LenisProvider.tsx` | Smooth scrolling |

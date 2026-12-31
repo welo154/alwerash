@@ -5,6 +5,7 @@ import { SiteLayout } from "./SiteLayout";
 import { AdminLayout } from "./AdminLayout";
 import { ConditionalSiteFooter } from "./ConditionalSiteFooter";
 import { EventsHeader } from "@/components/events/EventsHeader";
+import { SiteIntro } from "@/components/intro/SiteIntro";
 import { LibraryHeader } from "@/components/library/LibraryHeader";
 
 function isStandaloneRoute(pathname: string) {
@@ -58,6 +59,7 @@ export function ConditionalLayout({ children }: { children: React.ReactNode }) {
   if (isGuestLanding) {
     return (
       <div className="flex min-h-screen min-w-0 flex-col overflow-x-clip bg-white">
+        <SiteIntro />
         <main className="mx-auto w-full max-w-[1440px] min-w-0 flex-1">{children}</main>
         <ConditionalSiteFooter />
       </div>
