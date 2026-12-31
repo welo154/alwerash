@@ -27,15 +27,16 @@ const HERO_SHELL = { width: 1360, height: 780 } as const;
 const HERO_SHELL_MOBILE = { width: 382, height: 801 } as const;
 const HERO_SHELL_TABLET = { width: 732, height: 1049 } as const;
 
-/** Rest mosaic: TL 282×357, TR 197×272, BL 282×224, BR 197×308; gaps 18×16. */
 const HERO_MOSAIC_FRAME = { width: 497, height: 597 } as const;
-const mosaicAnim = (name: string) => `${name} 8000ms linear infinite`;
-/** Photos cover the largest size each frame reaches while the mosaic moves. */
+/**
+ * Clockwise from the top left. Each photo passes through every slot, so `focus`
+ * keeps its subject in view in both the wide and the narrow crops.
+ */
 const HERO_MOSAIC_PHOTOS = [
-  { anim: "alwerash-hero-mosaic-tl", src: "/hero/mosaic-tl.jpg" },
-  { anim: "alwerash-hero-mosaic-tr", src: "/hero/mosaic-tr.jpg" },
-  { anim: "alwerash-hero-mosaic-br", src: "/hero/mosaic-br.jpg" },
-  { anim: "alwerash-hero-mosaic-bl", src: "/hero/mosaic-bl.jpg" },
+  { src: "/hero/mosaic-tl.jpg", focus: "55% 30%" },
+  { src: "/hero/mosaic-tr.jpg", focus: "50% 50%" },
+  { src: "/hero/mosaic-br.jpg", focus: "50% 45%" },
+  { src: "/hero/mosaic-bl.jpg", focus: "57% 50%" },
 ] as const;
 
 const HERO_SHELL_MOBILE_PATH =
@@ -390,18 +391,23 @@ export function HeroSection({ tracks: _tracks }: { tracks: HeroTrack[] }) {
               style={{
                 width: HERO_MOSAIC_FRAME.width,
                 height: HERO_MOSAIC_FRAME.height,
-                animation: "alwerash-hero-grid-float 5000ms ease-in-out infinite",
               }}
             >
-              {HERO_MOSAIC_PHOTOS.map((frame) => (
+              {HERO_MOSAIC_PHOTOS.map((photo, slot) => (
                 <div
-                  key={frame.anim}
-                  className="absolute overflow-hidden rounded-[50px] border border-black bg-white"
-                  style={{ animation: mosaicAnim(frame.anim) }}
+                  key={photo.src}
+                  data-slot={slot}
+                  className="hero-mosaic-photo absolute overflow-hidden rounded-[50px] border border-black bg-white"
                 >
                   {/* Decorative; the hero copy next to the mosaic is the accessible name. */}
                   {/* eslint-disable-next-line @next/next/no-img-element */}
-                  <img src={frame.src} alt="" className="h-full w-full object-cover" draggable={false} />
+                  <img
+                    src={photo.src}
+                    alt=""
+                    className="h-full w-full object-cover"
+                    style={{ objectPosition: photo.focus }}
+                    draggable={false}
+                  />
                 </div>
               ))}
             </div>

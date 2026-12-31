@@ -1583,70 +1583,66 @@ label:has(input[type="radio"]) {
 }
 
 /*
- * ── Hero mosaic (edge-linked 2×2) ────────────────────────────────────────────
- * Fixed frame 497×597. Rest sizes:
- *   TL 282×357 | TR 197×272 | horiz gap 18
- *   BL 282×224 | BR 197×308 | vert gap 16
+ * ── Hero mosaic (clockwise 2×2) ──────────────────────────────────────────────
+ * Fixed frame 497×597, 16px gaps. Left column 265 / right 216, top row 320 / bottom 261.
  *
- * Expansion E = 40px. One box grows by moving its inner edges; orthogonal
- * neighbors move only the shared edge; the diagonal moves both.
- * Cycle (8s): TL → TR → BR → BL. Holds ~1s, eases ~1s between phases.
+ * Every photo makes the same clockwise lap, a quarter lap (2s) apart, so one set
+ * of keyframes drives all four. Each step rests 0.6s, then moves 1.4s:
+ *   1. the columns close to three narrow ones, putting the top and bottom photos
+ *      in the middle;
+ *   2. the right photo drops and the left one climbs in the cleared outer columns,
+ *      leading edge first;
+ *   3. the columns open again, one place further round.
+ * Only edges move, so the photos never overlap. If you change a percentage, check
+ * that the slide (2) still ends before the columns open (3).
  */
-@keyframes alwerash-hero-mosaic-tl {
-  /* TL big: right→, bottom↓ */
-  0%, 12.5%   { left: 0; top: 0; width: 322px; height: 397px; animation-timing-function: ease-in-out; }
-  /* TR big: TL right← only */
-  25%, 37.5%  { left: 0; top: 0; width: 242px; height: 357px; animation-timing-function: ease-in-out; }
-  /* BR big: TL right← and bottom↑ */
-  50%, 62.5%  { left: 0; top: 0; width: 242px; height: 317px; animation-timing-function: ease-in-out; }
-  /* BL big: TL bottom↑ only */
-  75%, 87.5%  { left: 0; top: 0; width: 282px; height: 317px; animation-timing-function: ease-in-out; }
-  100%        { left: 0; top: 0; width: 322px; height: 397px; }
+.hero-mosaic-photo {
+  contain: strict;
+}
+.hero-mosaic-photo[data-slot="0"] { left: 0; right: 232px; top: 0; bottom: 277px; }
+.hero-mosaic-photo[data-slot="1"] { left: 281px; right: 0; top: 0; bottom: 277px; }
+.hero-mosaic-photo[data-slot="2"] { left: 281px; right: 0; top: 336px; bottom: 0; }
+.hero-mosaic-photo[data-slot="3"] { left: 0; right: 232px; top: 336px; bottom: 0; }
+
+@media (prefers-reduced-motion: no-preference) {
+  .hero-mosaic-photo {
+    animation: alwerash-hero-mosaic-lap 8s cubic-bezier(0.5, 0, 0.3, 1) infinite;
+  }
+  .hero-mosaic-photo[data-slot="1"] { animation-delay: -2s; }
+  .hero-mosaic-photo[data-slot="2"] { animation-delay: -4s; }
+  .hero-mosaic-photo[data-slot="3"] { animation-delay: -6s; }
 }
 
-@keyframes alwerash-hero-mosaic-tr {
-  /* TL big: TR left→ only */
-  0%, 12.5%   { left: 340px; top: 0; width: 157px; height: 272px; animation-timing-function: ease-in-out; }
-  /* TR big: left←, bottom↓ */
-  25%, 37.5%  { left: 260px; top: 0; width: 237px; height: 312px; animation-timing-function: ease-in-out; }
-  /* BR big: TR bottom↑ only */
-  50%, 62.5%  { left: 300px; top: 0; width: 197px; height: 232px; animation-timing-function: ease-in-out; }
-  /* BL big: TR left→ and bottom↑ */
-  75%, 87.5%  { left: 340px; top: 0; width: 157px; height: 232px; animation-timing-function: ease-in-out; }
-  100%        { left: 340px; top: 0; width: 157px; height: 272px; }
-}
-
-@keyframes alwerash-hero-mosaic-br {
-  /* TL big: BR left→ and top↓ */
-  0%, 12.5%   { left: 340px; top: 328px; width: 157px; height: 268px; animation-timing-function: ease-in-out; }
-  /* TR big: BR left← (follow TR) and top↓ */
-  25%, 37.5%  { left: 260px; top: 328px; width: 197px; height: 268px; animation-timing-function: ease-in-out; }
-  /* BR big: left←, top↑ */
-  50%, 62.5%  { left: 260px; top: 248px; width: 237px; height: 348px; animation-timing-function: ease-in-out; }
-  /* BL big: BR left→ only */
-  75%, 87.5%  { left: 340px; top: 288px; width: 157px; height: 308px; animation-timing-function: ease-in-out; }
-  100%        { left: 340px; top: 328px; width: 157px; height: 268px; }
-}
-
-@keyframes alwerash-hero-mosaic-bl {
-  /* TL big: BL top↓ only */
-  0%, 12.5%   { left: 0; top: 413px; width: 282px; height: 184px; animation-timing-function: ease-in-out; }
-  /* TR big: BL right← and top↓ */
-  25%, 37.5%  { left: 0; top: 413px; width: 242px; height: 184px; animation-timing-function: ease-in-out; }
-  /* BR big: BL right← only */
-  50%, 62.5%  { left: 0; top: 373px; width: 242px; height: 224px; animation-timing-function: ease-in-out; }
-  /* BL big: right→, top↑ */
-  75%, 87.5%  { left: 0; top: 333px; width: 322px; height: 264px; animation-timing-function: ease-in-out; }
-  100%        { left: 0; top: 413px; width: 282px; height: 184px; }
-}
-
-/*
- * ── Grid float ────────────────────────────────────────────────────────────────
- * The whole 2×2 frame gently floats 12 px up and back over 5 s, infinite loop.
- */
-@keyframes alwerash-hero-grid-float {
-  0%, 100% { transform: translateY(0px); }
-  50%      { transform: translateY(-12px); }
+@keyframes alwerash-hero-mosaic-lap {
+  0%      { left: 0; right: 232px; top: 0; bottom: 277px; }
+  /* top left -> top right */
+  7.5%    { left: 0; right: 232px; }
+  13%     { left: 171px; right: 171px; }
+  18.25%  { left: 171px; right: 171px; }
+  25%     { left: 281px; right: 0; }
+  /* top right -> bottom right */
+  32.5%   { left: 281px; }
+  37%     { bottom: 277px; }
+  38%     { left: 342px; }
+  38.25%  { top: 0; }
+  43%     { bottom: 0; }
+  43.25%  { left: 342px; }
+  44.25%  { top: 336px; }
+  50%     { left: 281px; }
+  /* bottom right -> bottom left */
+  57.5%   { left: 281px; right: 0; }
+  63%     { left: 171px; right: 171px; }
+  68.25%  { left: 171px; right: 171px; }
+  75%     { left: 0; right: 232px; }
+  /* bottom left -> top left */
+  82.5%   { right: 232px; }
+  87%     { top: 336px; }
+  88%     { right: 342px; }
+  88.25%  { bottom: 0; }
+  93%     { top: 0; }
+  93.25%  { right: 342px; }
+  94.25%  { bottom: 277px; }
+  100%    { left: 0; right: 232px; top: 0; bottom: 277px; }
 }
 
 /* Hide scrollbar but keep scroll (e.g. horizontal card strip) */
