@@ -67,6 +67,7 @@ export function HeroSection({ tracks: _tracks }: { tracks: HeroTrack[] }) {
             preserveAspectRatio="none"
             fill="none"
             aria-hidden
+            data-intro-shell=""
           >
             <path d={HERO_SHELL_MOBILE_PATH} fill={GUEST_SHELL_GREEN} />
           </svg>
@@ -91,6 +92,7 @@ export function HeroSection({ tracks: _tracks }: { tracks: HeroTrack[] }) {
             viewBox={`0 0 ${HERO_SHELL_TABLET.width} ${HERO_SHELL_TABLET.height}`}
             fill="none"
             aria-hidden
+            data-intro-shell=""
           >
             <path d={HERO_SHELL_TABLET_PATH} fill="var(--Green, #8AF396)" />
           </svg>
@@ -114,6 +116,7 @@ export function HeroSection({ tracks: _tracks }: { tracks: HeroTrack[] }) {
           viewBox={`0 0 ${HERO_SHELL.width} ${HERO_SHELL.height}`}
           fill="none"
           aria-hidden
+          data-intro-shell=""
         >
           <path d={HERO_SHELL_PATH} fill="var(--Green, #8AF396)" />
         </svg>

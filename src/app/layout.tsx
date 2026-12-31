@@ -9,6 +9,7 @@ import { LenisProvider } from "@/components/providers/LenisProvider";
 import { LocaleProvider } from "@/components/providers/LocaleProvider";
 import { MotionProvider } from "@/components/motion/MotionProvider";
 import { MOTION_BOOT_SCRIPT } from "@/components/motion/motion-boot";
+import { INTRO_SCRIPT } from "@/components/intro/intro-script";
 import { pangeaVar } from "@/lib/fonts/pangea";
 import { getLocale } from "@/server/i18n";
 import "./globals.css";
@@ -55,6 +56,7 @@ export default async function RootLayout({
     <html lang={locale} suppressHydrationWarning className={`${pangeaVar.variable} ${pangeaVar.className}`}>
       <head>
         <script dangerouslySetInnerHTML={{ __html: MOTION_BOOT_SCRIPT }} />
+        <script dangerouslySetInnerHTML={{ __html: INTRO_SCRIPT }} />
       </head>
       <body suppressHydrationWarning className="font-sans antialiased">
         <ToastProvider>
